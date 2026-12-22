@@ -1,0 +1,29 @@
+---
+import Arrow from '@lucide/astro/icons/arrow-up-right';
+import { group, links, college, university, url, type Lang } from '../site';
+import { contact } from '../data/people';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+---
+<section class="entry">
+  <h2>{zh ? '研究交流与招生咨询' : 'Research and student inquiries'}</h2>
+  {zh ? <p>如果你对课题组的<a href={url(lang, 'research')}>研究方向</a>感兴趣，或希望交流合作，请联系<a href={url(lang, 'people', contact.id)}>{contact.chinese}老师</a>。来信可以简单介绍你的研究背景和想解决的问题。</p> : <p>For questions about graduate study or research collaborations, please contact <a href={url(lang, 'people', contact.id)}>Prof. {contact.name}</a>. A short introduction and a description of the <a href={url(lang, 'research')}>research problem</a> you would like to work on are helpful.</p>}
+  <a href={`mailto:${contact.email}`}>{contact.email}</a>
+</section>
+<section class="entry">
+  <h2>{zh ? '通信地址' : 'Mailing address'}</h2>
+  <address>
+    {zh ? <>
+      中国上海市杨浦区邯郸路 220 号，200433<br />
+      <a href={links.college}>{university[lang]}{college[lang]}</a><br />
+      CODA-PD {group[lang]}
+    </> : <>
+      CODA-PD, {group[lang]}<br />
+      <a href={links.college}>{college[lang]}</a><br />
+      Fudan University, 220 Handan Road<br />
+      Yangpu District, Shanghai 200433, China
+    </>}
+  </address>
+  <div class="references"><a href={links.github}>GitHub · CODA-Team <Arrow size={16} /></a></div>
+</section>

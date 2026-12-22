@@ -1,0 +1,26 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { languages, pageIds, pages, route, type Lang, type Page } from '../site';
+import Home from '../components/Home.astro';
+import NewsList from '../components/NewsList.astro';
+import People from '../components/People.astro';
+import Research from '../components/Research.astro';
+import Publications from '../components/Publications.astro';
+import Software from '../components/Software.astro';
+import Contact from '../components/Contact.astro';
+
+export function getStaticPaths() {
+  return languages.flatMap(lang => pageIds.map(page => ({
+    params: { path: route(lang, page).replace(/\/$/, '') || undefined },
+    props: { lang, page },
+  })));
+}
+interface Props { lang: Lang; page: Page }
+const { lang, page } = Astro.props;
+const views = { home: Home, news: NewsList, people: People, research: Research, publications: Publications, software: Software, contact: Contact };
+const View = views[page];
+---
+<Layout lang={lang} page={page}>
+  {page !== 'home' && <h1 class="page-title">{pages[page][lang]}</h1>}
+  <View lang={lang} />
+</Layout>

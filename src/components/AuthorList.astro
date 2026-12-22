@@ -1,0 +1,11 @@
+---
+// Adapted from Tong Group's AuthorList.astro. Only link exact, full names.
+import { people } from '../data/people';
+import { url, type Lang } from '../site';
+interface Props { authors: string[]; lang: Lang }
+const { authors, lang } = Astro.props;
+const items = authors.map((author, i) => ({
+  i, author, slug: people.find(person => person.name === author)?.id,
+}));
+---
+<p class="authors">{items.map(({ i, slug, author }) => <>{i > 0 && ', '}{slug ? <a href={url(lang, 'people', slug)}>{author}</a> : author}</>)}</p>

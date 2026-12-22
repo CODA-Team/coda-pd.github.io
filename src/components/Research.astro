@@ -1,0 +1,20 @@
+---
+import { url, type Lang } from '../site';
+import { areas, projects } from '../data/projects';
+import { papers } from '../data/publications';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+{areas.map(area => {
+  const paper = papers.find(p => p.id === area.paper)!;
+  return (
+    <article id={area.id} class="entry">
+      <h2>{area.title[lang]}</h2>
+      <p>{area[lang]}</p>
+      <div class="references">
+        {area.projects.map(id => <a href={url(lang, 'software', id)}>{projects.find(p => p.id === id)!.name}</a>)}
+        <a href={url(lang, 'publications', area.paper)}>{`${paper.venue} ${paper.year}${lang === 'zh' ? ' 论文' : ' paper'}`}</a>
+      </div>
+    </article>
+  );
+})}

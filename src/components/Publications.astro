@@ -1,0 +1,18 @@
+---
+import type { Lang } from '../site';
+import { papers } from '../data/publications';
+import PaperList from './PaperList.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+const years = [...new Set(papers.map(p => p.year))].sort((a,b) => b-a);
+---
+<nav class="years" aria-label={zh ? '按年份浏览' : 'Browse by year'}>
+  {years.map(year => <a href={`#year-${year}`}>{year}</a>)}
+</nav>
+{years.map(year => (
+  <section id={`year-${year}`}>
+    <h2 class="group-title">{year}</h2>
+    <PaperList lang={lang} papers={papers.filter(p => p.year === year)} />
+  </section>
+))}

@@ -1,0 +1,24 @@
+---
+import Arrow from '@lucide/astro/icons/arrow-up-right';
+import type { Lang } from '../site';
+import { people, categories } from '../data/people';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+---
+{Object.entries(categories).map(([key, label]) => (
+  <section id={key}>
+    <h2 class="group-title">{label[lang]}</h2>
+    {people.filter(p => p.category === key).map(p => (
+      <article class="entry" id={p.id}>
+        <h3><a href={p.website}>{zh ? p.chinese : p.name} <span>{zh ? p.name : p.chinese}</span> <Arrow size={17} /></a></h3>
+        <div class="role">{p.role[lang]}</div>
+        <p>{p.bio[lang]}</p>
+        <div class="references">
+          <a href={`mailto:${p.email}`}>{p.email}</a>
+          <a href={p.website}>{zh ? '个人主页' : 'Profile'} <Arrow size={15} /></a>
+        </div>
+      </article>
+    ))}
+  </section>
+))}

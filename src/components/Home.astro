@@ -1,0 +1,32 @@
+---
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import { links, url, type Lang } from '../site';
+import { papers } from '../data/publications';
+import NewsList from './NewsList.astro';
+import PaperList from './PaperList.astro';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const zh = lang === 'zh';
+---
+<section class="intro">
+  <h1>{zh ? '欢迎来到 CODA-PD' : 'Welcome to CODA-PD'}</h1>
+  {zh ? (
+    <p>我们是复旦大学 <a href={links.coda + 'zh/'}>CODA 实验室</a>的物理设计课题组，隶属于<a href={links.college}>集成电路与微纳电子创新学院</a>。我们研究芯片布局与划分、三维集成和智能电子设计自动化，并在 <a href={url(lang, 'software', 'openroad')}>OpenROAD-Research</a> 和<a href={url(lang, 'software', 'taiwei')}>太维</a>等开源平台上验证算法。</p>
+  ) : (
+    <p>We are the physical design group of <a href={links.coda}>CODA Lab</a> at <a href={links.university}>Fudan University</a>. We study placement and partitioning, 3D integration, and AI for electronic design automation. We develop and test our algorithms in open-source tools including <a href={url(lang, 'software', 'openroad')}>OpenROAD-Research</a> and <a href={url(lang, 'software', 'taiwei')}>TaiWei</a>.</p>
+  )}
+</section>
+<section>
+  <div class="section-heading">
+    <h2>{zh ? '最新动态' : 'Recent News'}</h2>
+    <a href={url(lang, 'news')}>{zh ? '全部动态' : 'All news'} <ArrowRight size={16} /></a>
+  </div>
+  <NewsList lang={lang} limit={4} />
+</section>
+<section>
+  <div class="section-heading">
+    <h2>{zh ? '论文选读' : 'Selected Publications'}</h2>
+    <a href={url(lang, 'publications')}>{zh ? '全部论文' : 'All publications'} <ArrowRight size={16} /></a>
+  </div>
+  <PaperList lang={lang} papers={papers.filter(p => p.featured)} />
+</section>

@@ -1,0 +1,20 @@
+---
+import type { Lang } from '../site';
+import { getNews } from '../data/news';
+interface Props { lang: Lang; limit?: number }
+const { lang, limit } = Astro.props;
+const format = new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : 'en-US', { year: 'numeric', month: 'short', timeZone: 'UTC' });
+const news = getNews(lang).slice(0, limit);
+---
+<ul class="news-list">
+  {news.map(item => {
+    const parts = item[lang].split(/\[([^\]]+)\]/g);
+    if (parts.length !== item.links.length * 2 + 1) throw new Error(`Check news links for ${item.date}`);
+    return (
+      <li id={`news-${item.date}`}>
+        <time datetime={item.date}>{format.format(new Date(item.date))}</time>
+        <p>{parts.map((text, i) => i % 2 ? <a href={item.links[(i-1)/2]}>{text}</a> : text)}</p>
+      </li>
+    );
+  })}
+</ul>

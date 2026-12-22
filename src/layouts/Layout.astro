@@ -1,0 +1,105 @@
+---
+import House from '@lucide/astro/icons/house';
+import Newspaper from '@lucide/astro/icons/newspaper';
+import Users from '@lucide/astro/icons/users-round';
+import Cpu from '@lucide/astro/icons/cpu';
+import BookOpen from '@lucide/astro/icons/book-open';
+import Code from '@lucide/astro/icons/folder-code';
+import Mail from '@lucide/astro/icons/mail';
+import Arrow from '@lucide/astro/icons/arrow-up-right';
+import Menu from '@lucide/astro/icons/menu';
+import X from '@lucide/astro/icons/x';
+import Globe from '@lucide/astro/icons/globe';
+import SiteSearch from '../components/SiteSearch.astro';
+import { pages, pageIds, url, links, college, university, group, type Page, type Lang } from '../site';
+import '../styles/site.css';
+interface Props { lang: Lang; page: Page }
+const { lang, page } = Astro.props;
+const zh = lang === 'zh';
+const icons = { home: House, people: Users, research: Cpu, news: Newspaper, software: Code, publications: BookOpen, contact: Mail };
+const title = `${page === 'home' ? '' : pages[page][lang] + ' | '}CODA-PD · ${group[lang]} · ${university[lang]}`;
+const description = zh ? '复旦大学 CODA 物理设计课题组，研究数字芯片物理设计、三维集成与智能电子设计自动化。' : 'CODA-PD at Fudan University studies physical design algorithms, 3D integrated circuits and machine learning for electronic design automation.';
+const base = import.meta.env.BASE_URL;
+const resources = [
+  ['CODA Lab', zh ? links.coda + 'zh/' : links.coda],
+  ['CODA-Team · GitHub', links.github],
+  [zh ? '学院官网 · ICMNE' : 'ICMNE', links.college],
+  [university[lang], links.university],
+];
+---
+<!doctype html>
+<html lang={zh ? 'zh-CN' : 'en'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#102f64" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <link rel="canonical" href={new URL(url(lang, page), Astro.site)} />
+    <link rel="alternate" hreflang="en" href={new URL(url('en', page), Astro.site)} />
+    <link rel="alternate" hreflang="zh-CN" href={new URL(url('zh', page), Astro.site)} />
+    <link rel="icon" href={`${base}favicon.png`} />
+  </head>
+  <body>
+    <a class="skip" href="#main-content">{zh ? '跳到正文' : 'Skip to content'}</a>
+    <header class="masthead" id="top">
+      <div class="wrap top-line">
+        <a href={links.college} aria-label={`ICMNE · ${college[lang]}`} class="emblem">
+          <img src={`${base}icmne-white.png`} width="320" height="280" alt="ICMNE" />
+        </a>
+        <a class="brand" href={url(lang, 'home')}>
+          <strong>CODA-PD</strong>
+          <span>{group[lang]} <i>·</i> <span class="school">{university[lang]}</span></span>
+        </a>
+        <div class="utilities">
+          <SiteSearch lang={lang} />
+          <a class="language" href={url(zh ? 'en' : 'zh', page)} lang={zh ? 'en' : 'zh-CN'}><Globe size={18} />{zh ? 'English' : '中文'}</a>
+          <button class="toggle" type="button" aria-expanded="false" aria-controls="navigation" aria-label={zh ? '导航菜单' : 'Navigation menu'} hidden>
+            <Menu size={24} /><X size={24} />
+          </button>
+        </div>
+      </div>
+    </header>
+    <div class="wrap columns">
+      <aside id="navigation">
+        <nav aria-label={zh ? '站内导航' : 'Main'}>
+          {pageIds.map(id => {
+            const Icon = icons[id];
+            return <a href={url(lang, id)} aria-current={page === id ? 'page' : undefined}><Icon size={18} stroke-width={1.7} />{pages[id][lang]}</a>;
+          })}
+        </nav>
+        <div class="resources">
+          <h2>{zh ? '相关链接' : 'Quick links'}</h2>
+          {resources.map(([label, href]) => <a href={href}>{label}<Arrow size={15} /></a>)}
+        </div>
+      </aside>
+      <main id="main-content"><slot /></main>
+    </div>
+    <footer>
+      <div class="wrap foot-content">
+        <a href={links.college}><img src={`${base}icmne.png`} width="1040" height="241" alt={`${university[lang]} · ${college[lang]}`} loading="lazy" /></a>
+        <div>
+          <p>© {new Date().getFullYear()} CODA-PD · {university[lang]}</p>
+          <p>{zh ? '中国 · 上海' : 'Shanghai, China'} <span>·</span> <a href={url(lang, 'contact')}>{pages.contact[lang]}</a></p>
+        </div>
+      </div>
+    </footer>
+    <script>
+      const button = document.querySelector<HTMLButtonElement>('.toggle')!;
+      const nav = document.querySelector<HTMLElement>('#navigation')!;
+      button.hidden = false;
+      function menu(open: boolean) {
+        button.setAttribute('aria-expanded', String(open));
+        nav.classList.toggle('open', open);
+      }
+      button.addEventListener('click', () => menu(!nav.classList.contains('open')));
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && nav.classList.contains('open')) { menu(false); button.focus(); }
+      });
+      const switcher = document.querySelector<HTMLAnchorElement>('.language')!;
+      switcher.addEventListener('click', () => { switcher.hash = location.hash; });
+    </script>
+  </body>
+</html>
