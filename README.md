@@ -4,14 +4,20 @@ Static bilingual site for the physical design group. English lives at `/coda-pd.
 Chinese at `/coda-pd.github.io/zh/`. Built with Astro, deployed to GitHub Pages by
 `.github/workflows/pages.yml`.
 
-## 日常修改：只改 Markdown
+## 协作入口
 
-内容都在 `src/content/` 下，由 `src/content.config.ts` 里的 schema 校验。字段写错、缺语言、
-少链接都会在构建时直接报错，不会悄悄上线一个坏页面。
+- 成员从[贡献指南](CONTRIBUTING.md)开始，核对[学术归属、双语和首页精选规则](docs/editorial-guide.md)。
+- 页面开发参阅[设计与验收规范](docs/design-system.md)。编程助手先读 [AGENTS.md](AGENTS.md)。
+- PR 和主分支部署共用[自动检查](.github/workflows/ci.yml)。事实归属与公开许可需要人工核实。
+
+## 日常修改
+
+成员、论文、动态、研究方向和开源项目都在 `src/content/` 下。[内容 schema](src/content.config.ts)
+检查必填字段和类型。外链是否指向正确的对象、署名和事实是否准确，需要提交人和审核者核对。
 
 | 想做什么 | 改哪里 |
 |---|---|
-| 加/改成员 | `src/content/people/<id>.md`，`id` 就是 `#五行锚点`，`name` 要和论文里的英文作者名一致才能自动互链；可选填 `website`、`orcid`、`github` |
+| 加/改成员 | `src/content/people/<id>.md`，`id` 就是 `#<id>`，`name` 要和论文里的英文作者名一致才能自动互链；可选填 `website`、`orcid`、`github` |
 | 加论文 | `src/content/papers/<citation-key>.md`，文件名就是论文页锚点，也是 BibTeX 的 key |
 | 发一条动态 | 同时新建 `src/content/news/<slug>-en.md` 和 `<slug>-zh.md`，两边 `date` 必须一致 |
 | 改研究方向 | `src/content/research/<id>.md`，`projects` 和 `paper` 填其他文件的 id |
@@ -33,15 +39,6 @@ Chinese at `/coda-pd.github.io/zh/`. Built with Astro, deployed to GitHub Pages 
 - 论文标题、作者和 BibTeX 保留原文。状态或奖项的 `note` 填 [翻译表](src/lib/i18n.ts) 中的英文键，
   新增状态时同步补上中文。仅当 `url` 是会议日程时才填 `urlIsProgram: true`。
 - 只写已经确认的成员，论文合作者不要自动当成组员。
-
-## 设计基线
-
-- 排版：Source Serif 4（西文标题）+ Noto Serif SC（中文标题）+ Inter（正文，中文回落到
-  系统无衬线）。思源宋体只用于标题，所以只下载标题用到的字形分片。
-- 动效：全站共用 `--dur-1/2/3` 与 `--ease-out` 一条缓动；滚动入场统一 10px + 淡入，
-  列表按 45ms 递进。`prefers-reduced-motion` 下全部关闭。
-- 渐进增强：`data-reveal` 只有在 JS 生效时才隐藏；脚本失败或禁用 JS 时内容照常可读。
-- 链接在正文里始终带下划线，颜色不是唯一线索。
 
 ## 本地命令
 
@@ -65,7 +62,7 @@ npm run verify     # 以上全部串起来
 
 ## 部署
 
-仓库 Settings → Pages → Source 选 **GitHub Actions**。之后 push 到 `main` 自动构建部署。
+仓库 Settings → Pages → Source 选 **GitHub Actions**。更新 `main` 后先执行 `npm run verify`，通过后部署。
 `dist/`、`node_modules/`、`.preview/` 都不入库。
 
 ## 来源与许可

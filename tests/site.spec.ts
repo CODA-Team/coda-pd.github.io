@@ -1,7 +1,24 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { expect, test } from '@playwright/test';
 import { base } from '../paths.mjs';
 
 const routes = ['', 'news/', 'people/', 'research/', 'publications/', 'software/', 'contact/'];
+
+// Derive expectations from the source files, independently of Astro's rendered collections.
+function entries(collection: string) {
+  const dir = `src/content/${collection}`;
+  return readdirSync(dir).filter(file => file.endsWith('.md')).map(file => ({
+    id: file.slice(0, -3),
+    data: parseFrontmatter(readFileSync(`${dir}/${file}`, 'utf8')).frontmatter,
+  }));
+}
+
+const papers = entries('papers');
+const people = entries('people');
+const projects = entries('projects');
+const news = entries('news');
+const programs = papers.filter(paper => paper.data.urlIsProgram).map(paper => paper.data.url).sort();
 
 test('every page renders, links resolve and fragment targets exist', async ({ page }) => {
   const targets = new Map<string, string[]>();
@@ -68,29 +85,43 @@ test('pages expose a social share card image', async ({ page }) => {
 });
 
 test('content collections produced the expected entries in both languages', async ({ page }) => {
-  await page.goto('./publications/');
-  await expect(page.locator('.paper')).toHaveCount(49);
-  // Count DOI actions separately from titles that also point to the publisher.
-  await expect(page.locator('.paper-links a[href^="https://doi.org/"]')).toHaveCount(42);
-  await expect(page.locator('.paper h3 a[href^="https://doi.org/"]')).toHaveCount(33);
+  for (const lang of ['en', 'zh']) {
+    const root = lang === 'zh' ? './zh/' : './';
+    const checkIds = async (selector: string, expected: string[]) => {
+      const actual = await page.locator(selector).evaluateAll(nodes => nodes.map(node => node.id));
+      expect(actual.sort(), `${page.url()} ${selector}`).toEqual(expected.sort());
+    };
 
-  await page.goto('./news/');
-  await expect(page.locator('.news-list li')).toHaveCount(8);
-  await expect(page.locator('#news-2026-12-aspdac')).toBeVisible();
+    await page.goto(root + 'publications/');
+    await checkIds('.paper', papers.map(p => p.id));
+    const doiLinks = await page.locator('.paper').evaluateAll(nodes => nodes.map(node => ({
+      id: node.id,
+      title: node.querySelector('h3 a')?.getAttribute('href'),
+      doi: node.querySelector('.paper-links a[href^="https://doi.org/"]')?.getAttribute('href') ?? null,
+    })));
+    const expectedLinks = papers.map(({ id, data }) => ({
+      id, title: data.url, doi: data.doi ? `https://doi.org/${data.doi}` : null,
+    }));
+    expect(doiLinks.sort((a, b) => a.id.localeCompare(b.id)))
+      .toEqual(expectedLinks.sort((a, b) => a.id.localeCompare(b.id)));
 
-  await page.goto('./zh/news/');
-  await expect(page.locator('.news-list li')).toHaveCount(8);
-  await expect(page.locator('#news-2026-12-aspdac')).toContainText('ASP-DAC 2027');
+    await page.goto(root + 'news/');
+    const items = news.filter(n => n.id.endsWith(`-${lang}`));
+    await checkIds('.news-list li', items.map(n => 'news-' + n.id.slice(0, -3)));
+    await expect(page.locator('#news-2026-12-aspdac')).toContainText('ASP-DAC 2027');
 
-  await page.goto('./');
-  await expect(page.locator('.paper')).toHaveCount(5);
-  await expect(page.locator('#repo-taiwei')).toBeVisible();
-  await expect(page.locator('#repo-openroad')).toBeVisible();
-  await expect(page.locator('#repo-orfs')).toBeVisible();
+    await page.goto(root);
+    await checkIds('.paper', papers.filter(p => p.data.featured).map(p => p.id));
+    await checkIds('[id^="repo-"]', projects.filter(p => p.data.featured).map(p => 'repo-' + p.id));
 
-  await page.goto('./people/');
-  await expect(page.locator('article.entry')).toHaveCount(2);
-  await expect(page.locator('#faculty')).toBeVisible();
+    await page.goto(root + 'people/');
+    for (const group of ['faculty', 'students', 'alumni']) {
+      const members = people.filter(p => p.data.category === group);
+      await expect(page.locator(`#${group} h2`)).toBeVisible();
+      await checkIds(`#${group} article.entry`, members.map(p => p.id));
+      await expect(page.locator(`#${group} .placeholder`)).toHaveCount(members.length ? 0 : 1);
+    }
+  }
   await expect(page.locator('#zhiang-wang a[href="https://orcid.org/0000-0002-6669-9702"]')).toBeVisible();
   await expect(page.locator('#zhiang-wang a[href="https://github.com/ZhiangWang033"]')).toBeVisible();
   await expect(page.locator('#zhiyu-zheng a[href="https://orcid.org/0009-0004-4026-7057"]')).toBeVisible();
@@ -109,7 +140,9 @@ test('paper labels follow the language while citation data stays in English', as
   await page.goto('./publications/');
   const citations = await page.locator('.paper pre').allTextContents();
   await expect(page.locator('#bustany2022specpart em')).toHaveText('Best Paper Award');
-  await expect(page.locator('main').getByRole('link', { name: 'Program', exact: true })).toHaveCount(4);
+  const programLinks = (name: string) => page.locator('main').getByRole('link', { name, exact: true })
+    .evaluateAll(links => links.map(link => link.getAttribute('href')).sort());
+  expect(await programLinks('Program')).toEqual(programs);
 
   await page.goto('./zh/publications/');
   expect(await page.locator('.paper pre').allTextContents()).toEqual(citations);
@@ -118,11 +151,8 @@ test('paper labels follow the language while citation data stays in English', as
   await expect(page.locator('#pan2027phyls em')).toHaveText('已录用');
   const notes = await page.locator('.paper-links em').allTextContents();
   expect(notes.filter(note => !/\p{Script=Han}/u.test(note))).toEqual([]);
-  const programs = page.locator('main').getByRole('link', { name: '会议日程' });
-  await expect(programs).toHaveCount(4);
-  for (const link of await programs.all()) {
-    await expect(link).toHaveAttribute('href', /^https:\/\/easychair\.org\/smart-program\/ASP-DAC2027\//);
-  }
+  expect(await programLinks('会议日程')).toEqual(programs);
+  await expect(page.locator('#pan2027phyls .paper-links')).not.toContainText('会议日程');
 });
 
 test('member names follow the page language and remain searchable in either language', async ({ page }) => {
@@ -233,19 +263,11 @@ test('structured data, sitemap and feed are published', async ({ page, request }
   expect(await feed.text()).toContain('3D-Syn');
 });
 
-test('content skeletons keep headings ready for future entries', async ({ page }) => {
+test('admissions stays accessible when the placeholder is replaced', async ({ page }) => {
   for (const prefix of ['', 'zh/']) {
-    await page.goto(`./${prefix}people/`);
-    for (const id of ['faculty', 'students', 'alumni']) {
-      await expect(page.locator(`#${id} h2`)).toBeVisible();
-    }
-    await expect(page.locator('#faculty article.entry')).toHaveCount(1);
-    await expect(page.locator('#students article.entry')).toHaveCount(1);
-    await expect(page.locator('#alumni .placeholder')).toBeVisible();
-
     await page.goto(`./${prefix}contact/`);
     await expect(page.locator('#admissions h2')).toBeVisible();
-    await expect(page.locator('#admissions .placeholder')).toBeVisible();
+    await expect(page.locator('#admissions p').first()).toBeVisible();
   }
 });
 

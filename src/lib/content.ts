@@ -45,7 +45,7 @@ export interface NewsItem {
 }
 
 /**
- * News lives in pairs of files, `<slug>.en.md` and `<slug>.zh.md`.
+ * News lives in pairs of files, `<slug>-en.md` and `<slug>-zh.md`.
  * A missing half or a date mismatch fails the build instead of shipping
  * a page that silently drops the other language.
  */
@@ -53,6 +53,9 @@ export async function getNews(): Promise<NewsItem[]> {
   const all = await getCollection('news');
   const groups = new Map<string, Partial<NewsItem>>();
   for (const entry of all) {
+    if (!entry.id.endsWith(`-${entry.data.lang}`)) {
+      throw new Error(`News "${entry.id}" must end in -${entry.data.lang}.md to match its lang field`);
+    }
     const group = entry.id.replace(/-(en|zh)$/, '');
     const item = groups.get(group) ?? { group, date: entry.data.date };
     item[entry.data.lang] = entry;
@@ -61,7 +64,7 @@ export async function getNews(): Promise<NewsItem[]> {
   const items: NewsItem[] = [];
   for (const [group, item] of groups) {
     if (!item.en || !item.zh) {
-      throw new Error(`News "${group}" needs both ${group}.en.md and ${group}.zh.md`);
+      throw new Error(`News "${group}" needs both ${group}-en.md and ${group}-zh.md`);
     }
     if (item.en.data.date !== item.zh.data.date) {
       throw new Error(`News "${group}" has mismatched dates: ${item.en.data.date} / ${item.zh.data.date}`);
