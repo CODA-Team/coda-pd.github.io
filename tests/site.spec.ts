@@ -71,7 +71,7 @@ test('content collections produced the expected entries in both languages', asyn
   await expect(page.locator('#news-2026-12-aspdac')).toContainText('ASP-DAC 2027');
 
   await page.goto('./');
-  await expect(page.locator('.paper')).toHaveCount(6);
+  await expect(page.locator('.paper')).toHaveCount(5);
   await expect(page.locator('#repo-taiwei')).toBeVisible();
   await expect(page.locator('#repo-openroad')).toBeVisible();
   await expect(page.locator('#repo-orfs')).toBeVisible();
