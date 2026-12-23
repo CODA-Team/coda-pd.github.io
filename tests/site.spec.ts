@@ -142,6 +142,9 @@ test('content collections produced the expected entries in both languages', asyn
 
     await page.goto(root);
     await expect(page.locator('.intro')).toContainText('Computing, Optimization, and Design Automation');
+    await expect(page.locator('.intro')).not.toContainText(/CODA\s*(Lab|实验室)/i);
+    await expect(page.locator('.resources').getByRole('link', { name: 'CODA Lab', exact: true }))
+      .toHaveAttribute('href', 'https://krz.engineer/' + prefix);
     if (lang === 'zh') await expect(page.locator('.intro')).toContainText('计算、优化与设计自动化');
     await checkIds('.paper', papers.filter(p => p.data.featured).map(p => p.id));
     await checkIds('[id^="repo-"]', projects.filter(p => p.data.featured).map(p => 'repo-' + p.id));
@@ -316,7 +319,9 @@ test('structured data, sitemap and feed are published', async ({ page, request }
   await page.goto('./');
   const json = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText());
   expect(json['@type']).toBe('ResearchOrganization');
+  expect(json.name).toBe('CODA-PD');
   expect(json.parentOrganization.name).toBe('Fudan University');
+  expect(JSON.stringify(json.sameAs ?? [])).not.toContain('krz.engineer');
 
   const sitemap = await request.get(`${base}sitemap-0.xml`);
   expect(sitemap.ok()).toBe(true);

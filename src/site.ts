@@ -20,7 +20,7 @@ export const url = (lang: Lang, page: Page, anchor = '') =>
 export const links = {
   university: 'https://www.fudan.edu.cn/',
   college: 'https://icmne.fudan.edu.cn/',
-  coda: 'https://krz.engineer/',
+  codaLab: 'https://krz.engineer/',
   github: 'https://github.com/CODA-Team',
 };
 export const college = {

@@ -11,7 +11,6 @@ export const paperNotes = {
 };
 
 export const labels = {
-  lab: { en: 'CODA Lab', zh: 'CODA 实验室' },
   program: { en: 'Program', zh: '会议日程' },
   slides: { en: 'Slides', zh: '报告幻灯片' },
   code: { en: 'Code', zh: '代码' },

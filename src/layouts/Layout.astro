@@ -11,7 +11,6 @@ import Arrow from '@lucide/astro/icons/arrow-up-right';
 import Menu from '@lucide/astro/icons/menu';
 import X from '@lucide/astro/icons/x';
 import Globe from '@lucide/astro/icons/globe';
-import { labels } from '../lib/i18n';
 import SiteSearch from '../components/SiteSearch.astro';
 import { pages, pageIds, url, links, college, university, group, type Page, type Lang } from '../site';
 import '@fontsource/noto-serif-sc/600.css';
@@ -27,7 +26,7 @@ const zh = lang === 'zh';
 const icons = { home: House, people: Users, research: Cpu, news: Newspaper, software: Code, publications: BookOpen, contact: Mail };
 const title = `${page === 'home' ? '' : pages[page][lang] + ' | '}CODA-PD · ${group[lang]} · ${university[lang]}`;
 const description = zh
-  ? '复旦大学 CODA 物理设计课题组，研究数字芯片物理设计、三维集成与智能电子设计自动化。'
+  ? '复旦大学 CODA-PD 物理设计课题组，研究数字芯片物理设计、三维集成与智能电子设计自动化。'
   : 'CODA-PD at Fudan University studies physical design algorithms, 3D integrated circuits and machine learning for electronic design automation.';
 const base = import.meta.env.BASE_URL;
 const canonical = new URL(url(lang, page), Astro.site).href;
@@ -37,7 +36,7 @@ const ogImageAlt = zh
   : 'CODA-PD Physical Design Group · Fudan University';
 const home = new URL(base, Astro.site).href;
 const resources = [
-  [labels.lab[lang], zh ? links.coda + 'zh/' : links.coda],
+  ['CODA Lab', zh ? links.codaLab + 'zh/' : links.codaLab],
   ['CODA-Team · GitHub', links.github],
   [zh ? '学院官网 · ICMNE' : 'ICMNE', links.college],
   [university[lang], links.university],
@@ -46,14 +45,13 @@ const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'ResearchOrganization',
   name: 'CODA-PD',
-  alternateName: zh ? '复旦大学 CODA 物理设计课题组' : 'CODA-PD Physical Design Group',
+  alternateName: zh ? '复旦大学 CODA-PD 物理设计课题组' : 'CODA-PD Physical Design Group',
   url: home,
   description: zh
     ? '复旦大学集成电路与微纳电子创新学院的物理设计课题组。'
     : 'A physical design research group at Fudan University.',
   inLanguage: zh ? 'zh-CN' : 'en',
   parentOrganization: { '@type': 'CollegeOrUniversity', name: university[lang], url: links.university },
-  sameAs: [links.github, links.coda],
 };
 ---
 

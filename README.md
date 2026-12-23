@@ -1,6 +1,6 @@
 # CODA-PD · Fudan University
 
-The Physical Design Group of CODA Lab at Fudan University.
+CODA-PD is a physical design research group at Fudan University.
 CODA stands for [Computing, Optimization, and Design Automation](https://github.com/krzhu/krzhu.github.io/blob/7dc73a3b0394ebfb1c84f0e46b909e044a1d4db8/_pages/opening.md#L8).
 
 English lives at `/coda-pd.github.io/`,
