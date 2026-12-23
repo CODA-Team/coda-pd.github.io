@@ -12,12 +12,26 @@ const papers = await getPapers();
 const years = [...new Set(papers.map(paper => paper.data.year))].sort((a, b) => b - a);
 ---
 
-<nav class="years" aria-label={lang === 'zh' ? '按年份浏览' : 'Browse by year'}>
-  {years.map(year => <a href={`#year-${year}`}>{year}</a>)}
-</nav>
-{years.map(year => (
-  <section id={`year-${year}`}>
-    <h2 class="group-title">{year}</h2>
-    <PaperList lang={lang} papers={papers.filter(paper => paper.data.year === year)} />
-  </section>
-))}
+<!--
+  添加 / 修改论文：在 src/content/papers/ 下新建或编辑 <citation-key>.md。
+  - 文件名就是论文页锚点与 BibTeX 的 key，例如 zheng2026reviewdse
+  - year 会自动生成年份分组和顶部年份导航，无需手动改页面
+  - featured: true 的论文会出现在首页“论文选读”
+  - authors 里的英文名要与 src/content/people/ 的 name 一致，才会自动链接到成员页
+  模板见 docs/content-templates/paper.md，字段定义见 src/content.config.ts。
+-->
+{years.length > 0 ? (
+  <>
+    <nav class="years" aria-label={lang === 'zh' ? '按年份浏览' : 'Browse by year'}>
+      {years.map(year => <a href={`#year-${year}`}>{year}</a>)}
+    </nav>
+    {years.map(year => (
+      <section id={`year-${year}`}>
+        <h2 class="group-title">{year}</h2>
+        <PaperList lang={lang} papers={papers.filter(paper => paper.data.year === year)} />
+      </section>
+    ))}
+  </>
+) : (
+  <p class="placeholder">{lang === 'zh' ? '论文信息整理中，即将补充。' : 'Publications are being updated.'}</p>
+)}

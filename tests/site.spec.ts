@@ -176,6 +176,22 @@ test('structured data, sitemap and feed are published', async ({ page, request }
   expect(await feed.text()).toContain('3D-Syn');
 });
 
+test('content skeletons keep headings ready for future entries', async ({ page }) => {
+  for (const prefix of ['', 'zh/']) {
+    await page.goto(`./${prefix}people/`);
+    for (const id of ['faculty', 'students', 'alumni']) {
+      await expect(page.locator(`#${id} h2`)).toBeVisible();
+    }
+    await expect(page.locator('#faculty article.entry')).toHaveCount(1);
+    await expect(page.locator('#students article.entry')).toHaveCount(1);
+    await expect(page.locator('#alumni .placeholder')).toBeVisible();
+
+    await page.goto(`./${prefix}contact/`);
+    await expect(page.locator('#admissions h2')).toBeVisible();
+    await expect(page.locator('#admissions .placeholder')).toBeVisible();
+  }
+});
+
 test('pages remain readable with JavaScript disabled', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

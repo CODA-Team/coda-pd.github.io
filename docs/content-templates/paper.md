@@ -1,0 +1,17 @@
+---
+# 论文：复制到 src/content/papers/<citation-key>.md
+# 文件名即论文锚点与 BibTeX key，例如 zheng2026reviewdse
+# year 会自动生成年份分组；featured: true 会出现在首页“论文选读”
+title: "Paper title"
+authors: ["Author One", "Author Two"]
+venue: ICCAD
+year: 2026
+note: Accepted          # 可选：Accepted / Under review 等
+featured: false
+url: https://example.com   # 必填：出版社页面、arXiv 或 DOI 链接
+pdf: https://example.com/paper.pdf   # 可选
+slides: https://example.com/slides.pdf   # 可选
+code: https://github.com/owner/repo   # 可选
+doi: 10.0000/example   # 可选
+pages: "1-10"          # 可选
+---

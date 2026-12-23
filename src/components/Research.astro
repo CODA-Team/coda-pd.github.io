@@ -10,25 +10,36 @@ const { lang } = Astro.props;
 const [areas, projects, papers] = await Promise.all([getAreas(), getProjects(), getPapers()]);
 ---
 
-<div data-reveal-group>
-  {areas.map(area => {
-    const paper = area.data.paper && papers.find(entry => entry.id === area.data.paper);
-    return (
-      <article id={area.id} class="entry" data-reveal>
-        <h2>{area.data.title[lang]}</h2>
-        <p>{area.data.description[lang]}</p>
-        <div class="references">
-          {area.data.projects.map(id => {
-            const project = projects.find(entry => entry.id === id);
-            return project ? <a href={url(lang, 'software', id)}>{project.data.name}</a> : null;
-          })}
-          {paper && (
-            <a href={url(lang, 'publications', paper.id)}>
-              {`${paper.data.venue} ${paper.data.year}${lang === 'zh' ? ' 论文' : ' paper'}`}
-            </a>
-          )}
-        </div>
-      </article>
-    );
-  })}
-</div>
+<!--
+  添加 / 修改研究方向：在 src/content/research/ 下新建或编辑 <id>.md。
+  - 文件名（不含 .md）就是锚点，例如 3d -> /research/#3d
+  - order 控制方向在页面上的先后顺序
+  - projects 填 src/content/projects/ 下的 id，paper 填 src/content/papers/ 下的 id
+  模板见 docs/content-templates/research-area.md，字段定义见 src/content.config.ts。
+-->
+{areas.length > 0 ? (
+  <div data-reveal-group>
+    {areas.map(area => {
+      const paper = area.data.paper && papers.find(entry => entry.id === area.data.paper);
+      return (
+        <article id={area.id} class="entry" data-reveal>
+          <h2>{area.data.title[lang]}</h2>
+          <p>{area.data.description[lang]}</p>
+          <div class="references">
+            {area.data.projects.map(id => {
+              const project = projects.find(entry => entry.id === id);
+              return project ? <a href={url(lang, 'software', id)}>{project.data.name}</a> : null;
+            })}
+            {paper && (
+              <a href={url(lang, 'publications', paper.id)}>
+                {`${paper.data.venue} ${paper.data.year}${lang === 'zh' ? ' 论文' : ' paper'}`}
+              </a>
+            )}
+          </div>
+        </article>
+      );
+    })}
+  </div>
+) : (
+  <p class="placeholder">{lang === 'zh' ? '研究方向整理中，即将补充。' : 'Research areas are being updated.'}</p>
+)}

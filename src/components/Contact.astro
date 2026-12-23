@@ -12,6 +12,16 @@ const zh = lang === 'zh';
 const contact = (await getFaculty())[0];
 ---
 
+<!--
+  招生信息：内容确定后，把下面的占位段落替换成正式说明。
+  建议依次写清：招生方向（可链接到 research 页面）、申请方式与时间、需要的材料。
+  这里的页面结构已预留 id="admissions" 与中英文标题，改文字不会破坏锚点和导航。
+-->
+<section class="entry" id="admissions">
+  <h2>{zh ? '招生信息' : 'Admissions'}</h2>
+  <p class="placeholder">{zh ? '招生方向、申请要求与时间安排整理中，即将补充。' : 'Admissions topics, requirements and deadlines are being updated.'}</p>
+  {contact?.data.email && <p>{zh ? '在此之前，欢迎直接邮件咨询：' : 'In the meantime, feel free to write to '}<a href={`mailto:${contact.data.email}`}>{contact.data.email}</a></p>}
+</section>
 <section class="entry">
   <h2>{zh ? '研究交流与招生咨询' : 'Research and student inquiries'}</h2>
   {contact

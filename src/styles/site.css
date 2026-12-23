@@ -159,6 +159,8 @@ main section + section { margin-top: 38px; }
 .page-title { margin: -2px 0 14px; padding-bottom: 15px; }
 .page-title + section, .page-title + .lede { margin-top: 25px; }
 .lede { margin-bottom: 6px; }
+/* Placeholder text for skeleton sections that are still waiting for content. */
+.placeholder { color: var(--muted); font-size: 15px; line-height: 1.7; padding-block: 6px; }
 .group-title { font-size: 26px; margin-top: 30px; }
 .entry { padding-block: 23px; }
 .entry h2, .entry h3 { font-size: 25px; }

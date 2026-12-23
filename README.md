@@ -17,6 +17,12 @@ Chinese at `/coda-pd.github.io/zh/`. Built with Astro, deployed to GitHub Pages 
 | 改研究方向 | `src/content/research/<id>.md`，`projects` 和 `paper` 填其他文件的 id |
 | 改开源项目 | `src/content/projects/<id>.md` |
 | 改导航、页脚、机构名 | `src/site.ts` |
+| 招生信息 | `src/components/Contact.astro` 里的 `#admissions` 段落 |
+
+不确定字段怎么填时，复制 [`docs/content-templates/`](docs/content-templates/) 里对应的模板文件，
+改个文件名放到 `src/content/` 下即可。成员页的教师 / 学生 / 校友三个分组、论文页年份分组、
+研究方向页和联系页招生区都已经搭好骨架：某组暂时没有内容时会显示标题和占位文字，
+添加第一条内容后自动显示，不需要改页面代码。
 
 几条约定：
 

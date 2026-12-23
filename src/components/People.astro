@@ -14,35 +14,54 @@ const labels = {
   students: { en: 'Students', zh: '学生' },
   alumni: { en: 'Alumni', zh: '校友' },
 };
+const placeholders = {
+  faculty: { en: 'Faculty profiles are being updated.', zh: '教师信息整理中，即将补充。' },
+  students: { en: 'Student profiles are being updated.', zh: '学生信息整理中，即将补充。' },
+  alumni: { en: 'Alumni profiles are being updated.', zh: '校友信息整理中，即将补充。' },
+};
 const people = await getPeople();
+// All three groups always render. An empty group keeps its heading and shows
+// a short placeholder, so adding the first student or alumnus needs no layout
+// change — only a new Markdown file under src/content/people/.
 const groups = (['faculty', 'students', 'alumni'] as const)
-  .map(category => ({ category, members: people.filter(person => person.data.category === category) }))
-  .filter(group => group.members.length > 0);
+  .map(category => ({ category, members: people.filter(person => person.data.category === category) }));
 ---
 
+<!--
+  添加 / 修改成员：在 src/content/people/ 下新建或编辑 <id>.md。
+  - 文件名（不含 .md）就是页面锚点，例如 zhiyu-zheng -> /people/#zhiyu-zheng
+  - category: faculty | students | alumni（分别对应下面的教师 / 学生 / 校友）
+  - order: 同组内的排序，数字越小越靠前
+  - name 要与论文作者列表中的英文名一致，论文页才能自动链接到成员
+  模板见 docs/content-templates/person.md，字段定义见 src/content.config.ts。
+-->
 {groups.map(({ category, members }) => (
   <section id={category}>
     <h2 class="group-title">{labels[category][lang]}</h2>
-    <div data-reveal-group>
-      {members.map(person => (
-        <article class="entry" id={person.id} data-reveal>
-          <h3>
-            <a href={person.data.website}>
-              {zh ? person.data.chinese : person.data.name}
-              {' '}<span>{zh ? person.data.name : person.data.chinese}</span>{' '}
-              <Arrow size={17} />
-            </a>
-          </h3>
-          <div class="role">{person.data.role[lang]}</div>
-          <p>{person.data.bio[lang]}</p>
-          <div class="references">
-            {person.data.email && <a href={`mailto:${person.data.email}`}>{person.data.email}</a>}
-            {person.data.website && (
-              <a href={person.data.website}>{zh ? '个人主页' : 'Profile'} <Arrow size={15} /></a>
-            )}
-          </div>
-        </article>
-      ))}
-    </div>
+    {members.length > 0 ? (
+      <div data-reveal-group>
+        {members.map(person => (
+          <article class="entry" id={person.id} data-reveal>
+            <h3>
+              <a href={person.data.website}>
+                {zh ? person.data.chinese : person.data.name}
+                {' '}<span>{zh ? person.data.name : person.data.chinese}</span>{' '}
+                <Arrow size={17} />
+              </a>
+            </h3>
+            <div class="role">{person.data.role[lang]}</div>
+            <p>{person.data.bio[lang]}</p>
+            <div class="references">
+              {person.data.email && <a href={`mailto:${person.data.email}`}>{person.data.email}</a>}
+              {person.data.website && (
+                <a href={person.data.website}>{zh ? '个人主页' : 'Profile'} <Arrow size={15} /></a>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    ) : (
+      <p class="placeholder">{placeholders[category][lang]}</p>
+    )}
   </section>
 ))}
