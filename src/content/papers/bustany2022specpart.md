@@ -1,6 +1,6 @@
 ---
 title: "SpecPart: A Supervised Spectral Framework for Hypergraph Partitioning Solution Improvement"
-authors: ["Ismail S. K. Bustany", "Andrew B. Kahng", "Ioannis Koutis", "Bodhisatta Pramanik", "Zhiang Wang"]
+authors: ["Ismail Bustany", "Andrew B. Kahng", "Ioannis Koutis", "Bodhisatta Pramanik", "Zhiang Wang"]
 venue: "ICCAD"
 year: 2022
 note: "Best Paper Award"

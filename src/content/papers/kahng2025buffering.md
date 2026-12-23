@@ -7,4 +7,5 @@ note: Best Artifact Award
 url: https://vlsicad.ucsd.edu/Publications/Conferences/416/c416.pdf
 pdf: https://vlsicad.ucsd.edu/Publications/Conferences/416/c416.pdf
 slides: https://vlsicad.ucsd.edu/Publications/Conferences/416/c416.pptx
+doi: "10.1109/MLCAD65511.2025.11189114"
 ---

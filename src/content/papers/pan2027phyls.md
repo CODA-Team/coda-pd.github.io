@@ -4,5 +4,6 @@ authors: ["Hongyang Pan", "Cunqing Lan", "Zhiang Wang", "Keren Zhu"]
 venue: "Frontiers of Computer Science"
 year: 2027
 note: "Accepted"
-url: "https://krz.engineer/publications/"
+doi: "10.1007/s11704-025-51861-4"
+url: "https://doi.org/10.1007/s11704-025-51861-4"
 ---

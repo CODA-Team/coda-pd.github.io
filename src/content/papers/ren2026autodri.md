@@ -1,6 +1,6 @@
 ---
 title: "AutoDRI: Bridging the Semantic Gap for Automated Design Rule Integration in CP-SAT-Based Cell Synthesis under Multi-Patterning"
-authors: ["Yuhao Ren", "Yucheng Wang", "Zihao Chen", "Chung-Kuan Cheng", "Zhiang Wang"]
+authors: ["Zihao Chen", "Chung-Kuan Cheng", "Yuhao Ren", "Yucheng Wang", "Zhiang Wang"]
 venue: "ICCAD"
 year: 2026
 note: "Accepted"

@@ -58,9 +58,9 @@ test('pages expose a social share card image', async ({ page }) => {
 
 test('content collections produced the expected entries in both languages', async ({ page }) => {
   await page.goto('./publications/');
-  await expect(page.locator('.paper')).toHaveCount(47);
+  await expect(page.locator('.paper')).toHaveCount(49);
   // Every publication links its DOI twice: on the title and in the DOI link.
-  await expect(page.locator('.paper a[href*="doi.org"]')).toHaveCount(69);
+  await expect(page.locator('.paper a[href*="doi.org"]')).toHaveCount(76);
 
   await page.goto('./news/');
   await expect(page.locator('.news-list li')).toHaveCount(7);
@@ -100,7 +100,7 @@ test('search, language switch, citations and author links still work after clien
 
   // The enhancers must rebind themselves after that swap.
   await page.getByRole('button', { name: 'Search this site' }).click();
-  await page.getByRole('searchbox').fill('White-box');
+  await page.getByRole('searchbox').fill('Source-Mechanism');
   await page.getByRole('searchbox').press('Enter');
   await expect(page).toHaveURL(/publications\/#zheng2026reviewdse$/);
 
