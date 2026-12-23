@@ -7,4 +7,5 @@ note: "Best Paper Award"
 url: "https://doi.org/10.1145/3508352.3549390"
 doi: "10.1145/3508352.3549390"
 pages: "1--9"
+featured: true
 ---

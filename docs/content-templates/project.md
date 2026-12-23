@@ -4,6 +4,7 @@
 name: Project Name
 repo: owner/repo
 order: 1
+featured: false   # 可选：true 会显示在首页“精选开源项目”，不写则默认为 false
 description:
   en: One sentence about the project.
   zh: 一句话介绍项目。

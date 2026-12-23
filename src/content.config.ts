@@ -110,6 +110,7 @@ const news = defineCollection({
 // name: Project Name
 // repo: owner/repo
 // order: 1
+// featured: false           # true 会出现在首页“精选开源项目”
 // description:
 //   en: One sentence.
 //   zh: 一句话介绍。
@@ -120,6 +121,7 @@ const projects = defineCollection({
     name: z.string(),
     repo: z.string(),
     order: z.number().default(0),
+    featured: z.boolean().default(false),
     description: localized,
   }),
 });

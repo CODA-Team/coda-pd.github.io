@@ -1,7 +1,8 @@
 ---
+import Arrow from '@lucide/astro/icons/arrow-up-right';
 import ArrowRight from '@lucide/astro/icons/arrow-right';
 import { links, url, type Lang } from '../site';
-import { getPapers } from '../lib/content';
+import { getPapers, getProjects } from '../lib/content';
 import NewsList from './NewsList.astro';
 import PaperList from './PaperList.astro';
 
@@ -12,6 +13,7 @@ interface Props {
 const { lang } = Astro.props;
 const zh = lang === 'zh';
 const featured = (await getPapers()).filter(paper => paper.data.featured);
+const featuredProjects = (await getProjects()).filter(project => project.data.featured);
 ---
 
 <section class="intro">
@@ -36,3 +38,20 @@ const featured = (await getPapers()).filter(paper => paper.data.featured);
   </div>
   <PaperList lang={lang} papers={featured} />
 </section>
+{featuredProjects.length > 0 && (
+  <section>
+    <div class="section-heading">
+      <h2>{zh ? '精选开源项目' : 'Selected Repositories'}</h2>
+      <a href={url(lang, 'software')}>{zh ? '全部开源项目' : 'All open source'} <ArrowRight size={16} /></a>
+    </div>
+    <div data-reveal-group>
+      {featuredProjects.map(project => (
+        <article class="entry" id={`repo-${project.id}`} data-reveal>
+          <h3><a href={`https://github.com/${project.data.repo}`}>{project.data.name} <Arrow size={17} /></a></h3>
+          <div class="role">{project.data.repo}</div>
+          <p>{project.data.description[lang]}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+)}

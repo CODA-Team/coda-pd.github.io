@@ -63,12 +63,18 @@ test('content collections produced the expected entries in both languages', asyn
   await expect(page.locator('.paper a[href*="doi.org"]')).toHaveCount(76);
 
   await page.goto('./news/');
-  await expect(page.locator('.news-list li')).toHaveCount(7);
+  await expect(page.locator('.news-list li')).toHaveCount(8);
   await expect(page.locator('#news-2026-12-aspdac')).toBeVisible();
 
   await page.goto('./zh/news/');
-  await expect(page.locator('.news-list li')).toHaveCount(7);
+  await expect(page.locator('.news-list li')).toHaveCount(8);
   await expect(page.locator('#news-2026-12-aspdac')).toContainText('ASP-DAC 2027');
+
+  await page.goto('./');
+  await expect(page.locator('.paper')).toHaveCount(6);
+  await expect(page.locator('#repo-taiwei')).toBeVisible();
+  await expect(page.locator('#repo-openroad')).toBeVisible();
+  await expect(page.locator('#repo-orfs')).toBeVisible();
 
   await page.goto('./people/');
   await expect(page.locator('article.entry')).toHaveCount(2);
