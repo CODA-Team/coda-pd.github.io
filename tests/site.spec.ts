@@ -2,6 +2,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { parseFrontmatter } from '@astrojs/markdown-remark';
 import { expect, test } from '@playwright/test';
 import { base } from '../paths.mjs';
+import { paperNotes } from '../src/lib/i18n';
+import rehypeBaseLinks from '../src/lib/rehype-base-links.mjs';
 
 const routes = ['', 'news/', 'people/', 'research/', 'publications/', 'software/', 'contact/'];
 
@@ -18,11 +20,12 @@ const papers = entries('papers');
 const people = entries('people');
 const projects = entries('projects');
 const news = entries('news');
-const programs = papers.filter(paper => paper.data.urlIsProgram).map(paper => paper.data.url).sort();
+const areas = entries('research');
 
 test('every page renders, links resolve and fragment targets exist', async ({ page }) => {
   const targets = new Map<string, string[]>();
   const links: string[] = [];
+  const assets = new Set<string>();
   const failures: string[] = [];
   page.on('response', response => {
     if (response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
@@ -46,6 +49,10 @@ test('every page renders, links resolve and fragment targets exist', async ({ pa
       for (const { href, switchLanguage } of anchors) {
         const { origin, pathname } = new URL(href);
         if (origin !== new URL(page.url()).origin) continue;
+        if (/\.[^/]+$/.test(pathname)) {
+          assets.add(href);
+          continue;
+        }
         const expectedChinese = switchLanguage ? !language : Boolean(language);
         if (pathname.startsWith(base + 'zh/') !== expectedChinese) {
           failures.push(`Unexpected language change from ${page.url()} to ${href}`);
@@ -64,6 +71,9 @@ test('every page renders, links resolve and fragment targets exist', async ({ pa
     const { pathname, hash } = new URL(href);
     expect(targets.has(pathname), href).toBe(true);
     if (hash) expect(targets.get(pathname), href).toContain(hash.slice(1));
+  }
+  for (const href of assets) {
+    expect((await page.request.get(href)).ok(), href).toBe(true);
   }
   expect(failures).toEqual([]);
 });
@@ -86,7 +96,8 @@ test('pages expose a social share card image', async ({ page }) => {
 
 test('content collections produced the expected entries in both languages', async ({ page }) => {
   for (const lang of ['en', 'zh']) {
-    const root = lang === 'zh' ? './zh/' : './';
+    const prefix = lang === 'zh' ? 'zh/' : '';
+    const root = './' + prefix;
     const checkIds = async (selector: string, expected: string[]) => {
       const actual = await page.locator(selector).evaluateAll(nodes => nodes.map(node => node.id));
       expect(actual.sort(), `${page.url()} ${selector}`).toEqual(expected.sort());
@@ -108,9 +119,23 @@ test('content collections produced the expected entries in both languages', asyn
     await page.goto(root + 'news/');
     const items = news.filter(n => n.id.endsWith(`-${lang}`));
     await checkIds('.news-list li', items.map(n => 'news-' + n.id.slice(0, -3)));
-    await expect(page.locator('#news-2026-12-aspdac')).toContainText('ASP-DAC 2027');
+
+    await page.goto(root + 'research/');
+    await checkIds('main .entry', areas.map(area => area.id));
+    for (const { id, data } of areas) {
+      const rootPath = base + prefix;
+      const links = await page.locator(`main [id="${id}"] .references a`).evaluateAll(
+        nodes => nodes.map(node => node.getAttribute('href')),
+      );
+      expect(links, id).toEqual([
+        ...data.projects.map((project: string) => `${rootPath}software/#${project}`),
+        ...(data.paper ? [`${rootPath}publications/#${data.paper}`] : []),
+      ]);
+    }
 
     await page.goto(root);
+    await expect(page.locator('.intro')).toContainText('Computing, Optimization, and Design Automation');
+    if (lang === 'zh') await expect(page.locator('.intro')).toContainText('计算、优化与设计自动化');
     await checkIds('.paper', papers.filter(p => p.data.featured).map(p => p.id));
     await checkIds('[id^="repo-"]', projects.filter(p => p.data.featured).map(p => 'repo-' + p.id));
 
@@ -121,48 +146,79 @@ test('content collections produced the expected entries in both languages', asyn
       await checkIds(`#${group} article.entry`, members.map(p => p.id));
       await expect(page.locator(`#${group} .placeholder`)).toHaveCount(members.length ? 0 : 1);
     }
+    for (const { id, data } of people) {
+      const member = page.locator(`article[id="${id}"]`);
+      const links = await member.locator('.references a').evaluateAll(
+        nodes => nodes.map(node => node.getAttribute('href')),
+      );
+      expect(links.sort(), id).toEqual([
+        data.email && `mailto:${data.email}`, data.website, data.orcid, data.github,
+      ].filter(Boolean).sort());
+      await expect(member.locator('h3 a')).toHaveCount(data.website ? 1 : 0);
+    }
   }
-  await expect(page.locator('#zhiang-wang a[href="https://orcid.org/0000-0002-6669-9702"]')).toBeVisible();
-  await expect(page.locator('#zhiang-wang a[href="https://github.com/ZhiangWang033"]')).toBeVisible();
-  await expect(page.locator('#zhiyu-zheng a[href="https://orcid.org/0009-0004-4026-7057"]')).toBeVisible();
-  await expect(page.locator('#zhiyu-zheng a[href="https://github.com/shifengzhicheng"]')).toBeVisible();
 });
 
-test('a link written as /path in Markdown keeps the project base', async ({ page }) => {
-  await page.goto('./news/');
-  const href = await page.locator('#news-2026-12-aspdac a').first().getAttribute('href');
-  expect(href).toBe('https://www.aspdac.com/aspdac2027/');
-  const internal = await page.locator('#news-2026-11-iccad a').nth(1).getAttribute('href');
-  expect(internal).toBe(`${base}publications/#hammad2026unified3d`);
+test('Markdown links retain the deployment path, language and download targets', () => {
+  for (const lang of ['en', 'zh']) {
+    const paths = ['/publications/#example', '/rss.xml', 'https://example.org/'];
+    const children = paths.map(href => ({ type: 'element', tagName: 'a', properties: { href } }));
+    rehypeBaseLinks({ base })({ children }, { data: { astro: { frontmatter: { lang } } } });
+    expect(children.map(node => node.properties.href)).toEqual([
+      `${base}${lang === 'zh' ? 'zh/' : ''}publications/#example`, base + 'rss.xml', paths[2],
+    ]);
+  }
 });
 
-test('paper labels follow the language while citation data stays in English', async ({ page }) => {
+test('paper status and program links follow metadata in both languages', async ({ page }) => {
+  for (const prefix of ['', 'zh/']) {
+    await page.goto(`./${prefix}publications/`);
+    const programLabel = prefix ? '会议日程' : 'Program';
+    const rows = await page.locator('.paper').evaluateAll((nodes, label) => nodes.map(node => ({
+      id: node.id,
+      note: node.querySelector('.paper-links em')?.textContent ?? null,
+      program: [...node.querySelectorAll('.paper-links a')].find(a => a.textContent === label)?.getAttribute('href') ?? null,
+    })), programLabel);
+    const expected = papers.map(({ id, data }) => ({
+      id,
+      note: prefix && data.note ? paperNotes[data.note as keyof typeof paperNotes] : data.note ?? null,
+      program: data.urlIsProgram ? data.url : null,
+    }));
+    expect(rows.sort((a, b) => a.id.localeCompare(b.id))).toEqual(expected.sort((a, b) => a.id.localeCompare(b.id)));
+    if (prefix) expect(rows.filter(row => row.note && !/\p{Script=Han}/u.test(row.note))).toEqual([]);
+  }
+});
+
+test('BibTeX preserves the publication type, venue and original note across languages', async ({ page }) => {
   await page.goto('./publications/');
-  const citations = await page.locator('.paper pre').allTextContents();
-  await expect(page.locator('#bustany2022specpart em')).toHaveText('Best Paper Award');
-  const programLinks = (name: string) => page.locator('main').getByRole('link', { name, exact: true })
-    .evaluateAll(links => links.map(link => link.getAttribute('href')).sort());
-  expect(await programLinks('Program')).toEqual(programs);
-
+  const citations = await page.locator('.paper').evaluateAll(nodes => Object.fromEntries(
+    nodes.map(node => [node.id, node.querySelector('pre')!.textContent!]),
+  ));
+  for (const { id, data } of papers) {
+    const bib = citations[id];
+    const type = data.venue === 'arXiv' ? 'article' : data.bibType ?? 'inproceedings';
+    expect(bib, id).toContain(`@${type}{${id},`);
+    const venue = data.venue === 'arXiv' ? 'arXiv preprint' : data.venue;
+    expect(bib, id).toContain(`${type === 'article' ? 'journal' : 'booktitle'} = {${venue}`);
+    if (type === 'incollection') expect(bib).toContain(`publisher = {${data.publisher}}`);
+    if (data.note) expect(bib).toContain(`note = {${data.note}}`);
+    else expect(bib).not.toContain('note = {');
+  }
   await page.goto('./zh/publications/');
-  expect(await page.locator('.paper pre').allTextContents()).toEqual(citations);
-  await expect(page.locator('#bustany2022specpart pre')).toContainText('note = {Best Paper Award}');
-  await expect(page.locator('#bustany2022specpart em')).toHaveText('最佳论文奖');
-  await expect(page.locator('#pan2027phyls em')).toHaveText('已录用');
-  const notes = await page.locator('.paper-links em').allTextContents();
-  expect(notes.filter(note => !/\p{Script=Han}/u.test(note))).toEqual([]);
-  expect(await programLinks('会议日程')).toEqual(programs);
-  await expect(page.locator('#pan2027phyls .paper-links')).not.toContainText('会议日程');
+  expect(await page.locator('.paper').evaluateAll(nodes => Object.fromEntries(
+    nodes.map(node => [node.id, node.querySelector('pre')!.textContent!]),
+  ))).toEqual(citations);
 });
 
 test('member names follow the page language and remain searchable in either language', async ({ page }) => {
   for (const prefix of ['', 'zh/']) {
     await page.goto(`./${prefix}people/`);
-    const names = prefix ? '王志昂 Zhiang Wang' : 'Zhiang Wang 王志昂';
-    await expect(page.locator('#zhiang-wang h3')).toHaveText(names);
+    const { id, data: { name, chinese } } = people[0];
+    const names = prefix ? `${chinese} ${name}` : `${name} ${chinese}`;
+    await expect(page.locator(`article[id="${id}"] h3`)).toHaveText(names);
     await page.locator('.search-toggle').click();
-    const member = page.locator('dialog a[href$="people/#zhiang-wang"]');
-    for (const query of ['王志昂', 'Zhiang Wang']) {
+    const member = page.locator(`dialog a[href$="people/#${id}"]`);
+    for (const query of [chinese, name]) {
       await page.getByRole('searchbox').fill(query);
       await expect(member).toBeVisible();
       await expect(member).toContainText(names);
@@ -176,27 +232,30 @@ test('search, language switch, citations and author links still work after clien
   await expect(page.getByRole('dialog', { includeHidden: true })).toBeHidden();
 
   // Move between pages through the sidebar so the router, not the browser, swaps the DOM.
-  await page.locator('aside nav a').nth(4).click();
+  await page.locator(`aside nav a[href="${base}publications/"]`).click();
   await expect(page).toHaveURL(/publications\/$/);
-  await page.locator('aside nav a').nth(0).click();
-  await expect(page).toHaveURL(/\/coda-pd\.github\.io\/$/);
+  await page.locator(`aside nav a[href="${base}"]`).click();
+  await expect(page).toHaveURL(base);
 
   // The enhancers must rebind themselves after that swap.
   await page.getByRole('button', { name: 'Search this site' }).click();
-  await page.getByRole('searchbox').fill('Source-Mechanism');
+  const { id, data } = papers.find(p => p.data.authors.some((author: string) =>
+    people.some(person => person.data.name === author)))!;
+  const author = people.find(person => data.authors.includes(person.data.name))!;
+  await page.getByRole('searchbox').fill(data.title);
   await page.getByRole('searchbox').press('Enter');
-  await expect(page).toHaveURL(/publications\/#zheng2026reviewdse$/);
+  await expect(page).toHaveURL(`${base}publications/#${id}`);
 
   await page.locator('.language').click();
-  await expect(page).toHaveURL(/zh\/publications\/#zheng2026reviewdse$/);
+  await expect(page).toHaveURL(`${base}zh/publications/#${id}`);
 
-  const paper = page.locator('#zheng2026reviewdse');
+  const paper = page.locator(`.paper[id="${id}"]`);
   await paper.locator('summary').click();
   await paper.locator('button').click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('@inproceedings{zheng2026reviewdse,');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await paper.locator('pre').textContent());
 
-  await paper.getByRole('link', { name: 'Zhiyu Zheng' }).click();
-  await expect(page).toHaveURL(/zh\/people\/#zhiyu-zheng$/);
+  await paper.getByRole('link', { name: author.data.name, exact: true }).click();
+  await expect(page).toHaveURL(`${base}zh/people/#${author.id}`);
 
   await page.keyboard.press('Control+k');
   await page.getByRole('searchbox').fill('missing search entry');

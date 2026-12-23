@@ -44,10 +44,12 @@ const groups = (['faculty', 'students', 'alumni'] as const)
         {members.map(person => (
           <article class="entry" id={person.id} data-reveal>
             <h3>
-              <a href={person.data.website}>
-                <PersonName person={person} lang={lang} />{' '}
-                <Arrow size={17} />
-              </a>
+              {person.data.website ? (
+                <a href={person.data.website}>
+                  <PersonName person={person} lang={lang} />{' '}
+                  <Arrow size={17} />
+                </a>
+              ) : <PersonName person={person} lang={lang} />}
             </h3>
             <div class="role">{person.data.role[lang]}</div>
             <p>{person.data.bio[lang]}</p>

@@ -8,6 +8,14 @@ interface Props {
 
 const { lang } = Astro.props;
 const [areas, projects, papers] = await Promise.all([getAreas(), getProjects(), getPapers()]);
+const projectsById = new Map(projects.map(project => [project.id, project]));
+const papersById = new Map(papers.map(paper => [paper.id, paper]));
+
+function resolve<T>(entries: Map<string, T>, id: string, area: string, field: string): T {
+  const entry = entries.get(id);
+  if (!entry) throw new Error(`research/${area}.md: unknown ${field} ID "${id}"`);
+  return entry;
+}
 ---
 
 <!--
@@ -20,15 +28,17 @@ const [areas, projects, papers] = await Promise.all([getAreas(), getProjects(), 
 {areas.length > 0 ? (
   <div data-reveal-group>
     {areas.map(area => {
-      const paper = area.data.paper && papers.find(entry => entry.id === area.data.paper);
+      const paper = area.data.paper === undefined
+        ? undefined
+        : resolve(papersById, area.data.paper, area.id, 'paper');
       return (
         <article id={area.id} class="entry" data-reveal>
           <h2>{area.data.title[lang]}</h2>
           <p>{area.data.description[lang]}</p>
           <div class="references">
             {area.data.projects.map(id => {
-              const project = projects.find(entry => entry.id === id);
-              return project ? <a href={url(lang, 'software', id)}>{project.data.name}</a> : null;
+              const project = resolve(projectsById, id, area.id, 'project');
+              return <a href={url(lang, 'software', id)}>{project.data.name}</a>;
             })}
             {paper && (
               <a href={url(lang, 'publications', paper.id)}>

@@ -27,5 +27,9 @@ export const college = {
   en: 'College of Integrated Circuits & Micro-Nano Electronics',
   zh: '集成电路与微纳电子创新学院',
 };
+export const coda = {
+  en: 'Computing, Optimization, and Design Automation',
+  zh: '计算、优化与设计自动化',
+};
 export const group = { en: 'Physical Design Group', zh: '物理设计课题组' };
 export const university = { en: 'Fudan University', zh: '复旦大学' };

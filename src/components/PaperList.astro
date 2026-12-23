@@ -15,10 +15,12 @@ const zh = lang === 'zh';
 
 function bibtex({ id, data }: Paper) {
   const preprint = data.venue === 'arXiv';
+  const type = preprint ? 'article' : data.bibType;
   const fields: [string, string | number | undefined][] = [
     ['title', `{${data.title}}`],
     ['author', data.authors.join(' and ')],
-    [preprint ? 'journal' : 'booktitle', preprint ? `arXiv preprint arXiv:${data.url.split('/').pop()}` : data.venue],
+    [type === 'article' ? 'journal' : 'booktitle', preprint ? `arXiv preprint arXiv:${data.url.split('/').pop()}` : data.venue],
+    ['publisher', data.publisher],
     ['year', data.year],
     ['pages', data.pages],
     ['doi', data.doi],
@@ -26,7 +28,7 @@ function bibtex({ id, data }: Paper) {
     ['note', data.note],
   ];
   const body = fields.filter(([, value]) => value !== undefined).map(([key, value]) => `  ${key} = {${value}}`);
-  return `@${preprint ? 'article' : 'inproceedings'}{${id},\n${body.join(',\n')}\n}`;
+  return `@${type}{${id},\n${body.join(',\n')}\n}`;
 }
 ---
 

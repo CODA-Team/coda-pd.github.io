@@ -1,44 +1,18 @@
 # CODA-PD · Fudan University
 
-Static bilingual site for the physical design group. English lives at `/coda-pd.github.io/`,
+The Physical Design Group of CODA Lab at Fudan University.
+CODA stands for [Computing, Optimization, and Design Automation](https://github.com/krzhu/krzhu.github.io/blob/7dc73a3b0394ebfb1c84f0e46b909e044a1d4db8/_pages/opening.md#L8).
+
+English lives at `/coda-pd.github.io/`,
 Chinese at `/coda-pd.github.io/zh/`. Built with Astro, deployed to GitHub Pages by
 `.github/workflows/pages.yml`.
 
-## 协作入口
+## 参与维护
 
-- 成员从[贡献指南](CONTRIBUTING.md)开始，核对[学术归属、双语和首页精选规则](docs/editorial-guide.md)。
-- 页面开发参阅[设计与验收规范](docs/design-system.md)。编程助手先读 [AGENTS.md](AGENTS.md)。
-- PR 和主分支部署共用[自动检查](.github/workflows/ci.yml)。事实归属与公开许可需要人工核实。
+从[贡献指南](CONTRIBUTING.md)开始。只改内容可以直接在 GitHub 提交 PR，由 CI 验证。编程助手先读 [AGENTS.md](AGENTS.md)。
 
-## 日常修改
-
-成员、论文、动态、研究方向和开源项目都在 `src/content/` 下。[内容 schema](src/content.config.ts)
-检查必填字段和类型。外链是否指向正确的对象、署名和事实是否准确，需要提交人和审核者核对。
-
-| 想做什么 | 改哪里 |
-|---|---|
-| 加/改成员 | `src/content/people/<id>.md`，`id` 就是 `#<id>`，`name` 要和论文里的英文作者名一致才能自动互链；可选填 `website`、`orcid`、`github` |
-| 加论文 | `src/content/papers/<citation-key>.md`，文件名就是论文页锚点，也是 BibTeX 的 key |
-| 发一条动态 | 同时新建 `src/content/news/<slug>-en.md` 和 `<slug>-zh.md`，两边 `date` 必须一致 |
-| 改研究方向 | `src/content/research/<id>.md`，`projects` 和 `paper` 填其他文件的 id |
-| 改开源项目 | `src/content/projects/<id>.md` |
-| 改导航、页脚、机构名 | `src/site.ts` |
-| 招生信息 | `src/components/Contact.astro` 里的 `#admissions` 段落 |
-
-不确定字段怎么填时，复制 [`docs/content-templates/`](docs/content-templates/) 里对应的模板文件，
-改个文件名放到 `src/content/` 下即可。成员页的教师 / 学生 / 校友三个分组、论文页年份分组、
-研究方向页和联系页招生区都已经搭好骨架：某组暂时没有内容时会显示标题和占位文字，
-添加第一条内容后自动显示，不需要改页面代码。
-
-几条约定：
-
-- 同一个条目里，中英文放在同一个 frontmatter 的 `en` / `zh` 字段，避免两份内容走样。
-- 动态是唯一需要两个文件的类型，因为正文要用真实的 Markdown 链接，不能塞进 frontmatter。
-- Markdown 里写站内链接直接用站点根路径，例如 `[ReviewDSE](/publications/#zheng2026reviewdse)`；
-  构建时根据动态的 `lang` 自动添加语言和部署路径前缀。图片、下载文件不加语言前缀。
-- 论文标题、作者和 BibTeX 保留原文。状态或奖项的 `note` 填 [翻译表](src/lib/i18n.ts) 中的英文键，
-  新增状态时同步补上中文。仅当 `url` 是会议日程时才填 `urlIsProgram: true`。
-- 只写已经确认的成员，论文合作者不要自动当成组员。
+成员、论文、动态、研究方向和开源项目都在 [src/content](src/content/) 下，页面会自动汇总。
+导航、机构名和页脚配置见 [src/site.ts](src/site.ts)，招生信息在 [Contact.astro](src/components/Contact.astro) 的 `#admissions` 段落。
 
 ## 本地命令
 

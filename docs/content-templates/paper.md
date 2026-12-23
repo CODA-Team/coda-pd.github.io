@@ -5,8 +5,12 @@
 title: "Paper title"
 authors: ["Author One", "Author Two"]
 venue: ICCAD
+# 会议默认 inproceedings。期刊填 article，书籍章节填 incollection 并补 publisher。
+# arXiv 预印本只需填 venue: arXiv，自动按 article 导出。
+# bibType: article
+# publisher: Springer International Publishing
 year: 2026
-note: Accepted          # 可选：可用值见 src/lib/i18n.ts 中的 paperNotes
+# note: Accepted          # 可选：可用值见 src/lib/i18n.ts 中的 paperNotes
 featured: false
 url: https://example.com   # 必填：出版社页面、arXiv 或 DOI 链接
 # urlIsProgram: true  # 仅当 url 指向会议日程时取消注释

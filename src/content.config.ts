@@ -59,6 +59,8 @@ const people = defineCollection({
 // title: "Paper title"
 // authors: ["Zhiyu Zheng", "Zhiang Wang"]
 // venue: ICCAD             # 会议/期刊简称；预印本写 arXiv
+// bibType: inproceedings  # 会议默认值；期刊用 article，书籍章节用 incollection
+// publisher: Springer      # 书籍章节填出版社
 // year: 2026
 // note: Accepted           # 可选：可用值见 src/lib/i18n.ts 中的 paperNotes
 // featured: false
@@ -76,6 +78,8 @@ const papers = defineCollection({
     title: z.string(),
     authors: z.array(z.string()).min(1),
     venue: z.string(),
+    bibType: z.enum(['inproceedings', 'article', 'incollection']).default('inproceedings'),
+    publisher: z.string().trim().min(1).optional(),
     year: z.number().int().min(1990).max(2100),
     note: z.enum(Object.keys(paperNotes) as (keyof typeof paperNotes)[]).optional(),
     urlIsProgram: z.boolean().default(false),
@@ -86,6 +90,8 @@ const papers = defineCollection({
     code: z.string().optional(),
     doi: z.string().optional(),
     pages: z.string().optional(),
+  }).refine(paper => paper.bibType !== 'incollection' || !!paper.publisher, {
+    path: ['publisher'], message: 'Book chapters need a publisher',
   }),
 });
 
