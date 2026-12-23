@@ -40,6 +40,22 @@ test('every page renders, links resolve and fragment targets exist', async ({ pa
   expect(failures).toEqual([]);
 });
 
+test('pages expose a social share card image', async ({ page }) => {
+  const image = 'https://coda-team.github.io' + base + 'og-image.png';
+  for (const language of ['', 'zh/']) {
+    await page.goto(`./${language}`);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', image);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', image);
+  }
+  const response = await page.request.get('./og-image.png');
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toContain('image/png');
+  const bytes = await response.body();
+  expect(bytes.readUInt32BE(16)).toBe(1200);
+  expect(bytes.readUInt32BE(20)).toBe(630);
+});
+
 test('content collections produced the expected entries in both languages', async ({ page }) => {
   await page.goto('./publications/');
   await expect(page.locator('.paper')).toHaveCount(8);

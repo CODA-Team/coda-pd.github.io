@@ -30,6 +30,10 @@ const description = zh
   : 'CODA-PD at Fudan University studies physical design algorithms, 3D integrated circuits and machine learning for electronic design automation.';
 const base = import.meta.env.BASE_URL;
 const canonical = new URL(url(lang, page), Astro.site).href;
+const ogImage = new URL(`${base}og-image.png`, Astro.site).href;
+const ogImageAlt = zh
+  ? 'CODA-PD 物理设计课题组 · 复旦大学集成电路与微纳电子创新学院'
+  : 'CODA-PD Physical Design Group · Fudan University';
 const home = new URL(base, Astro.site).href;
 const resources = [
   ['CODA Lab', zh ? links.coda + 'zh/' : links.coda],
@@ -64,6 +68,17 @@ const jsonLd = {
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="CODA-PD" />
+    <meta property="og:locale" content={zh ? 'zh_CN' : 'en_US'} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" hreflang="en" href={new URL(url('en', page), Astro.site)} />
     <link rel="alternate" hreflang="zh-CN" href={new URL(url('zh', page), Astro.site)} />
