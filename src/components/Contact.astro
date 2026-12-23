@@ -35,14 +35,16 @@ const contact = (await getFaculty())[0];
   <h2>{zh ? '通信地址' : 'Mailing address'}</h2>
   <address>
     {zh ? <>
-      中国上海市杨浦区邯郸路 220 号，200433<br />
-      <a href={links.college}>{university[lang]}{college[lang]}</a><br />
+      中国上海市浦东新区张衡路 825 号，201203<br />
+      {university[lang]}张江校区<br />
+      <a href={links.college}>{college[lang]}</a><br />
       CODA-PD {group[lang]}
     </> : <>
       CODA-PD, {group[lang]}<br />
       <a href={links.college}>{college[lang]}</a><br />
-      Fudan University, 220 Handan Road<br />
-      Yangpu District, Shanghai 200433, China
+      Zhangjiang Campus, {university[lang]}<br />
+      825 Zhangheng Road, Pudong New Area<br />
+      Shanghai 201203, China
     </>}
   </address>
   <div class="references"><a href={links.github}>GitHub · CODA-Team <Arrow size={16} /></a></div>
