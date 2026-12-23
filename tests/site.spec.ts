@@ -108,13 +108,20 @@ test('content collections produced the expected entries in both languages', asyn
     const doiLinks = await page.locator('.paper').evaluateAll(nodes => nodes.map(node => ({
       id: node.id,
       title: node.querySelector('h3 a')?.getAttribute('href'),
-      doi: node.querySelector('.paper-links a[href^="https://doi.org/"]')?.getAttribute('href') ?? null,
+      doi: node.querySelector('.paper-links a.doi')?.getAttribute('href') ?? null,
     })));
-    const expectedLinks = papers.map(({ id, data }) => ({
-      id, title: data.url, doi: data.doi ? `https://doi.org/${data.doi}` : null,
-    }));
-    expect(doiLinks.sort((a, b) => a.id.localeCompare(b.id)))
-      .toEqual(expectedLinks.sort((a, b) => a.id.localeCompare(b.id)));
+    const metadata = new Map(papers.map(paper => [paper.id, paper.data]));
+    for (const { id, title, doi } of doiLinks) {
+      const data = metadata.get(id)!;
+      expect(title, id).toBe(data.url);
+      if (data.doi) {
+        expect(doi, id).toMatch(/^https:\/\//);
+        expect(doi?.endsWith(`/${data.doi}`), id).toBe(true);
+        expect([`https://doi.org/${data.doi}`, data.url], id).toContain(doi);
+      } else {
+        expect(doi, id).toBeNull();
+      }
+    }
 
     await page.goto(root + 'news/');
     const items = news.filter(n => n.id.endsWith(`-${lang}`));

@@ -13,6 +13,11 @@ interface Props {
 const { lang, papers } = Astro.props;
 const zh = lang === 'zh';
 
+// A publisher may already host the DOI at a stable URL before doi.org resolves it.
+function doiLink({ url, doi }: Paper['data']) {
+  return url.endsWith(`/${doi}`) ? url : `https://doi.org/${doi}`;
+}
+
 function bibtex({ id, data }: Paper) {
   const preprint = data.venue === 'arXiv';
   const type = preprint ? 'article' : data.bibType;
@@ -45,7 +50,7 @@ function bibtex({ id, data }: Paper) {
           {paper.data.pdf && <a href={paper.data.pdf}>PDF</a>}
           {paper.data.slides && <a href={paper.data.slides}>{labels.slides[lang]}</a>}
           {paper.data.code && <a href={paper.data.code}>{labels.code[lang]}</a>}
-          {paper.data.doi && <a href={`https://doi.org/${paper.data.doi}`}>DOI</a>}
+          {paper.data.doi && <a class="doi" href={doiLink(paper.data)}>DOI</a>}
           <details>
             <summary>BibTeX</summary>
             <div class="bib">
