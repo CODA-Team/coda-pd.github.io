@@ -1,11 +1,17 @@
 ---
-// Adapted from Tong Group's AuthorList.astro. Only link exact, full names.
-import { people } from '../data/people';
+// Link authors to member pages only on an exact full-name match, so an
+// unrelated co-author with a similar name is never attributed to the group.
+import { getPeople } from '../lib/content';
 import { url, type Lang } from '../site';
-interface Props { authors: string[]; lang: Lang }
+
+interface Props {
+  authors: string[];
+  lang: Lang;
+}
+
 const { authors, lang } = Astro.props;
-const items = authors.map((author, i) => ({
-  i, author, slug: people.find(person => person.name === author)?.id,
-}));
+const slugByName = new Map((await getPeople()).map(person => [person.data.name, person.id]));
+const items = authors.map((author, i) => ({ i, author, slug: slugByName.get(author) }));
 ---
+
 <p class="authors">{items.map(({ i, slug, author }) => <>{i > 0 && ', '}{slug ? <a href={url(lang, 'people', slug)}>{author}</a> : author}</>)}</p>

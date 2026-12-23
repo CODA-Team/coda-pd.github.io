@@ -18,11 +18,18 @@
   --muted: #53677f;
   --rule: #d8e1ec;
   --ice: #edf4fb;
-  --serif: 'Source Serif', 'Songti SC', 'STSong', 'Noto Serif CJK SC', Georgia, serif;
+  --serif: 'Source Serif', 'Noto Serif SC', 'Songti SC', 'STSong', 'Noto Serif CJK SC', Georgia, serif;
+  /* One timing scale keeps every transition on the site feeling related. */
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+  --dur-3: 460ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   color: var(--ink);
   font: 16px/1.68 Inter, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: 24px;
+  scroll-behavior: smooth;
 }
 *, *::before, *::after { box-sizing: border-box; }
 body, h1, h2, h3, p, ul { margin: 0; }
@@ -33,6 +40,13 @@ img { display: block; max-width: 100%; height: auto; }
 svg { flex-shrink: 0; vertical-align: middle; }
 a { color: var(--blue); text-decoration: none; text-underline-offset: .2em; }
 a:hover { text-decoration: underline; }
+main p a, main address a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--blue) 34%, transparent);
+  transition: text-decoration-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+}
+main p a:hover, main address a:hover { text-decoration-color: currentColor; }
 :focus-visible { outline: 3px solid #148880; outline-offset: 4px; }
 ::selection { color: var(--navy); background: #c5e5f9; }
 .skip { position: fixed; z-index: 3; top: -8rem; left: 1rem; background: white; padding: 1rem; }
@@ -66,6 +80,7 @@ a:hover { text-decoration: underline; }
 .utilities { margin-left: auto; gap: 23px; font-size: 14px; font-weight: 500; }
 .utilities > :is(a, button) { gap: 8px; min-height: 42px; }
 .utilities > button:hover, .utilities > a:hover { color: #b8eee9; text-decoration: none; }
+.utilities > button, .utilities > a { transition: color var(--dur-1) var(--ease-out); }
 .search-toggle::after { content:''; display: block; width: 1px; height: 18px; background: #ffffff55; margin-left: 15px; }
 .utilities .toggle { display: none; }
 
@@ -97,6 +112,7 @@ aside nav a {
   font-size: 15px;
   font-weight: 540;
   border-radius: 0 5px 5px 0;
+  transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
 }
 aside nav svg { color: #526b8a; }
 aside nav a:hover { background: #f4f7fb; text-decoration: none; }
@@ -129,6 +145,9 @@ main section + section { margin-top: 38px; }
   content: ''; position: absolute; bottom: -1px; left: 0; height: 2px; width: 49px; background: var(--teal);
 }
 .section-heading a, .references a, .bib button { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 560; }
+.section-heading a svg, .resources a svg, .entry h2 a svg, .entry h3 a svg { transition: transform var(--dur-2) var(--ease-out); }
+.section-heading a:hover svg { transform: translateX(3px); }
+.entry h2 a:hover svg, .entry h3 a:hover svg { transform: translate(2px, -2px); }
 .section-heading a { flex-shrink: 0; }
 .news-list { padding: 0; list-style: none; }
 .news-list li, .paper { display: grid; grid-template-columns: 111px minmax(0,1fr); padding-block: 16px; }
@@ -247,4 +266,43 @@ footer { border-top: 1px solid var(--rule); background: #f6f8fb; }
   .utilities { gap: 10px; }
   aside nav a { font-size: 13px; gap: 6px; padding-inline: 6px; }
   .section-heading h2 { font-size: 22px; }
+}
+
+
+/* Reveal on scroll. Content is only hidden once JS has taken over, so a
+   failed script leaves a readable page rather than a blank one. */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity var(--dur-3) var(--ease-out),
+    transform var(--dur-3) var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.js [data-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+}
+[data-reveal-group] > [data-reveal]:nth-child(2) { --reveal-delay: 45ms; }
+[data-reveal-group] > [data-reveal]:nth-child(3) { --reveal-delay: 90ms; }
+[data-reveal-group] > [data-reveal]:nth-child(4) { --reveal-delay: 135ms; }
+[data-reveal-group] > [data-reveal]:nth-child(n + 5) { --reveal-delay: 180ms; }
+
+main h1, main h2, .entry h2, .entry h3 {
+  text-wrap: balance;
+}
+.news-body > p:only-child { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+  .js [data-reveal] { opacity: 1; transform: none; transition: none; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

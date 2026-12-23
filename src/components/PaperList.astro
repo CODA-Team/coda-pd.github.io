@@ -1,33 +1,60 @@
 ---
-import type { Lang } from '../site';
-import { bibtex, type Paper } from '../data/publications';
-import AuthorList from './AuthorList.astro';
 import Copy from '@lucide/astro/icons/copy';
-interface Props { lang: Lang; papers: Paper[] }
+import type { Lang } from '../site';
+import type { Paper } from '../lib/content';
+import AuthorList from './AuthorList.astro';
+
+interface Props {
+  lang: Lang;
+  papers: Paper[];
+}
+
 const { lang, papers } = Astro.props;
 const zh = lang === 'zh';
+
+function bibtex({ id, data }: Paper) {
+  const preprint = data.venue === 'arXiv';
+  const fields: [string, string | number | undefined][] = [
+    ['title', `{${data.title}}`],
+    ['author', data.authors.join(' and ')],
+    [preprint ? 'journal' : 'booktitle', preprint ? `arXiv preprint arXiv:${data.url.split('/').pop()}` : data.venue],
+    ['year', data.year],
+    ['pages', data.pages],
+    ['doi', data.doi],
+    ['url', data.url],
+    ['note', data.note],
+  ];
+  const body = fields.filter(([, value]) => value !== undefined).map(([key, value]) => `  ${key} = {${value}}`);
+  return `@${preprint ? 'article' : 'inproceedings'}{${id},\n${body.join(',\n')}\n}`;
+}
 ---
-<div class="papers">
-  {papers.map(p => (
-    <article id={p.id} class="paper">
-      <div class="venue">{p.venue}{" "}<span>{p.year}</span></div>
+
+<div class="papers" data-reveal-group>
+  {papers.map(paper => (
+    <article id={paper.id} class="paper" data-reveal>
+      <div class="venue">{paper.data.venue}{' '}<span>{paper.data.year}</span></div>
       <div class="paper-body">
-        <h3 lang="en"><a href={p.url}>{p.title}</a></h3>
-        <AuthorList lang={lang} authors={p.authors} />
+        <h3 lang="en"><a href={paper.data.url}>{paper.data.title}</a></h3>
+        <AuthorList lang={lang} authors={paper.data.authors} />
         <div class="paper-links">
-          {p.note && <em>{p.note}</em>}
-          {p.note === 'Accepted' && <a href={p.url}>{zh ? '会议日程' : 'Program'}</a>}
-          {p.pdf && <a href={p.pdf}>PDF</a>}
-          {p.slides && <a href={p.slides}>{zh ? '报告幻灯片' : 'Slides'}</a>}
-          {p.code && <a href={p.code}>{zh ? '代码' : 'Code'}</a>}
-          {p.doi && <a href={`https://doi.org/${p.doi}`}>DOI</a>}
+          {paper.data.note && <em>{paper.data.note}</em>}
+          {paper.data.note === 'Accepted' && <a href={paper.data.url}>{zh ? '会议日程' : 'Program'}</a>}
+          {paper.data.pdf && <a href={paper.data.pdf}>PDF</a>}
+          {paper.data.slides && <a href={paper.data.slides}>{zh ? '报告幻灯片' : 'Slides'}</a>}
+          {paper.data.code && <a href={paper.data.code}>{zh ? '代码' : 'Code'}</a>}
+          {paper.data.doi && <a href={`https://doi.org/${paper.data.doi}`}>DOI</a>}
           <details>
             <summary>BibTeX</summary>
             <div class="bib">
-              <button type="button" data-copy data-ok={zh ? '已复制' : 'Copied'} data-fail={zh ? '请手动复制' : 'Select and copy'}>
+              <button
+                type="button"
+                data-copy
+                data-ok={zh ? '已复制' : 'Copied'}
+                data-fail={zh ? '请手动复制' : 'Select and copy'}
+              >
                 <Copy size={14} /><span aria-live="polite">{zh ? '复制' : 'Copy'}</span>
               </button>
-              <pre>{bibtex(p)}</pre>
+              <pre>{bibtex(paper)}</pre>
             </div>
           </details>
         </div>
@@ -35,24 +62,31 @@ const zh = lang === 'zh';
     </article>
   ))}
 </div>
+
 <script>
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
-    button.addEventListener('click', async () => {
-      const pre = button.parentElement!.querySelector('pre')!;
-      const label = button.querySelector('span')!;
-      const original = label.textContent;
-      button.disabled = true;
-      try {
-        await navigator.clipboard.writeText(pre.textContent ?? '');
-        label.textContent = button.dataset.ok!;
-      } catch {
-        const range = document.createRange();
-        range.selectNodeContents(pre);
-        window.getSelection()?.removeAllRanges();
-        window.getSelection()?.addRange(range);
-        label.textContent = button.dataset.fail!;
-      }
-      setTimeout(() => { label.textContent = original; button.disabled = false; }, 1800);
-    });
-  }
+  const boot = () => {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+      button.addEventListener('click', async () => {
+        const pre = button.parentElement!.querySelector('pre')!;
+        const label = button.querySelector('span')!;
+        const original = label.textContent;
+        button.disabled = true;
+        try {
+          await navigator.clipboard.writeText(pre.textContent ?? '');
+          label.textContent = button.dataset.ok!;
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(pre);
+          window.getSelection()?.removeAllRanges();
+          window.getSelection()?.addRange(range);
+          label.textContent = button.dataset.fail!;
+        }
+        setTimeout(() => {
+          label.textContent = original;
+          button.disabled = false;
+        }, 1800);
+      });
+    }
+  };
+  document.addEventListener('astro:page-load', boot);
 </script>

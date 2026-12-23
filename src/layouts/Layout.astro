@@ -1,4 +1,5 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import House from '@lucide/astro/icons/house';
 import Newspaper from '@lucide/astro/icons/newspaper';
 import Users from '@lucide/astro/icons/users-round';
@@ -12,21 +13,45 @@ import X from '@lucide/astro/icons/x';
 import Globe from '@lucide/astro/icons/globe';
 import SiteSearch from '../components/SiteSearch.astro';
 import { pages, pageIds, url, links, college, university, group, type Page, type Lang } from '../site';
+import '@fontsource/noto-serif-sc/600.css';
 import '../styles/site.css';
-interface Props { lang: Lang; page: Page }
+
+interface Props {
+  lang: Lang;
+  page: Page;
+}
+
 const { lang, page } = Astro.props;
 const zh = lang === 'zh';
 const icons = { home: House, people: Users, research: Cpu, news: Newspaper, software: Code, publications: BookOpen, contact: Mail };
 const title = `${page === 'home' ? '' : pages[page][lang] + ' | '}CODA-PD · ${group[lang]} · ${university[lang]}`;
-const description = zh ? '复旦大学 CODA 物理设计课题组，研究数字芯片物理设计、三维集成与智能电子设计自动化。' : 'CODA-PD at Fudan University studies physical design algorithms, 3D integrated circuits and machine learning for electronic design automation.';
+const description = zh
+  ? '复旦大学 CODA 物理设计课题组，研究数字芯片物理设计、三维集成与智能电子设计自动化。'
+  : 'CODA-PD at Fudan University studies physical design algorithms, 3D integrated circuits and machine learning for electronic design automation.';
 const base = import.meta.env.BASE_URL;
+const canonical = new URL(url(lang, page), Astro.site).href;
+const home = new URL(base, Astro.site).href;
 const resources = [
   ['CODA Lab', zh ? links.coda + 'zh/' : links.coda],
   ['CODA-Team · GitHub', links.github],
   [zh ? '学院官网 · ICMNE' : 'ICMNE', links.college],
   [university[lang], links.university],
 ];
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ResearchOrganization',
+  name: 'CODA-PD',
+  alternateName: zh ? '复旦大学 CODA 物理设计课题组' : 'CODA-PD Physical Design Group',
+  url: home,
+  description: zh
+    ? '复旦大学集成电路与微纳电子创新学院的物理设计课题组。'
+    : 'A physical design research group at Fudan University.',
+  inLanguage: zh ? 'zh-CN' : 'en',
+  parentOrganization: { '@type': 'CollegeOrUniversity', name: 'Fudan University', url: links.university },
+  sameAs: [links.github, links.coda],
+};
 ---
+
 <!doctype html>
 <html lang={zh ? 'zh-CN' : 'en'}>
   <head>
@@ -37,10 +62,26 @@ const resources = [
     <meta name="theme-color" content="#102f64" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <link rel="canonical" href={new URL(url(lang, page), Astro.site)} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <link rel="canonical" href={canonical} />
     <link rel="alternate" hreflang="en" href={new URL(url('en', page), Astro.site)} />
     <link rel="alternate" hreflang="zh-CN" href={new URL(url('zh', page), Astro.site)} />
+    <link rel="alternate" hreflang="x-default" href={new URL(url('en', page), Astro.site)} />
+    <link rel="alternate" type="application/rss+xml" title="CODA-PD publications" href={`${base}rss.xml`} />
     <link rel="icon" href={`${base}favicon.png`} />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script is:inline>
+      // Content stays visible without JS: the reveal styles only apply once
+      // this class is set, and it is removed if the enhancer never runs.
+      document.documentElement.classList.add('js');
+      setTimeout(function () {
+        if (!document.documentElement.hasAttribute('data-reveal-ready')) {
+          document.documentElement.classList.remove('js');
+        }
+      }, 2000);
+    </script>
+    <ClientRouter />
   </head>
   <body>
     <a class="skip" href="#main-content">{zh ? '跳到正文' : 'Skip to content'}</a>
@@ -55,7 +96,9 @@ const resources = [
         </a>
         <div class="utilities">
           <SiteSearch lang={lang} />
-          <a class="language" href={url(zh ? 'en' : 'zh', page)} lang={zh ? 'en' : 'zh-CN'}><Globe size={18} />{zh ? 'English' : '中文'}</a>
+          <a class="language" href={url(zh ? 'en' : 'zh', page)} data-base={url(zh ? 'en' : 'zh', page)} lang={zh ? 'en' : 'zh-CN'}>
+            <Globe size={18} />{zh ? 'English' : '中文'}
+          </a>
           <button class="toggle" type="button" aria-expanded="false" aria-controls="navigation" aria-label={zh ? '导航菜单' : 'Navigation menu'} hidden>
             <Menu size={24} /><X size={24} />
           </button>
@@ -67,7 +110,11 @@ const resources = [
         <nav aria-label={zh ? '站内导航' : 'Main'}>
           {pageIds.map(id => {
             const Icon = icons[id];
-            return <a href={url(lang, id)} aria-current={page === id ? 'page' : undefined}><Icon size={18} stroke-width={1.7} />{pages[id][lang]}</a>;
+            return (
+              <a href={url(lang, id)} aria-current={page === id ? 'page' : undefined}>
+                <Icon size={18} stroke-width={1.7} />{pages[id][lang]}
+              </a>
+            );
           })}
         </nav>
         <div class="resources">
@@ -87,19 +134,69 @@ const resources = [
       </div>
     </footer>
     <script>
-      const button = document.querySelector<HTMLButtonElement>('.toggle')!;
-      const nav = document.querySelector<HTMLElement>('#navigation')!;
-      button.hidden = false;
-      function menu(open: boolean) {
-        button.setAttribute('aria-expanded', String(open));
-        nav.classList.toggle('open', open);
+      let controller: AbortController | undefined;
+
+      function boot() {
+        controller?.abort();
+        controller = new AbortController();
+        const { signal } = controller;
+
+        // Keep the anchor when switching language, without racing the router.
+        const language = document.querySelector<HTMLAnchorElement>('.language');
+        if (language?.dataset.base) {
+          const sync = () => {
+            language.href = language.dataset.base + location.hash;
+          };
+          sync();
+          window.addEventListener('hashchange', sync, { signal });
+        }
+
+        const toggle = document.querySelector<HTMLButtonElement>('.toggle');
+        const nav = document.querySelector<HTMLElement>('#navigation');
+        if (toggle && nav) {
+          toggle.hidden = false;
+          const set = (open: boolean) => {
+            toggle.setAttribute('aria-expanded', String(open));
+            nav.classList.toggle('open', open);
+          };
+          toggle.addEventListener('click', () => set(!nav.classList.contains('open')), { signal });
+          document.addEventListener(
+            'keydown',
+            event => {
+              if (event.key === 'Escape' && nav.classList.contains('open')) {
+                set(false);
+                toggle.focus();
+              }
+            },
+            { signal },
+          );
+        }
+
+        document.documentElement.classList.add('js');
+        const nodes = [...document.querySelectorAll<HTMLElement>('[data-reveal]')];
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced || !('IntersectionObserver' in window)) {
+          for (const node of nodes) node.classList.add('is-revealed');
+          document.documentElement.setAttribute('data-reveal-ready', '');
+          return;
+        }
+        const observer = new IntersectionObserver(
+          entries => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              entry.target.classList.add('is-revealed');
+              observer.unobserve(entry.target);
+            }
+          },
+          { rootMargin: '0px 0px -8% 0px' },
+        );
+        for (const node of nodes) observer.observe(node);
+        document.documentElement.setAttribute('data-reveal-ready', '');
       }
-      button.addEventListener('click', () => menu(!nav.classList.contains('open')));
-      document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && nav.classList.contains('open')) { menu(false); button.focus(); }
-      });
-      const switcher = document.querySelector<HTMLAnchorElement>('.language')!;
-      switcher.addEventListener('click', () => { switcher.hash = location.hash; });
+
+      document.addEventListener('astro:page-load', boot);
+      if (document.readyState !== 'loading') boot();
+      else document.addEventListener('DOMContentLoaded', boot);
     </script>
   </body>
 </html>

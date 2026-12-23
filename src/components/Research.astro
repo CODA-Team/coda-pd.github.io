@@ -1,20 +1,34 @@
 ---
 import { url, type Lang } from '../site';
-import { areas, projects } from '../data/projects';
-import { papers } from '../data/publications';
-interface Props { lang: Lang }
+import { getAreas, getPapers, getProjects } from '../lib/content';
+
+interface Props {
+  lang: Lang;
+}
+
 const { lang } = Astro.props;
+const [areas, projects, papers] = await Promise.all([getAreas(), getProjects(), getPapers()]);
 ---
-{areas.map(area => {
-  const paper = papers.find(p => p.id === area.paper)!;
-  return (
-    <article id={area.id} class="entry">
-      <h2>{area.title[lang]}</h2>
-      <p>{area[lang]}</p>
-      <div class="references">
-        {area.projects.map(id => <a href={url(lang, 'software', id)}>{projects.find(p => p.id === id)!.name}</a>)}
-        <a href={url(lang, 'publications', area.paper)}>{`${paper.venue} ${paper.year}${lang === 'zh' ? ' 论文' : ' paper'}`}</a>
-      </div>
-    </article>
-  );
-})}
+
+<div data-reveal-group>
+  {areas.map(area => {
+    const paper = area.data.paper && papers.find(entry => entry.id === area.data.paper);
+    return (
+      <article id={area.id} class="entry" data-reveal>
+        <h2>{area.data.title[lang]}</h2>
+        <p>{area.data.description[lang]}</p>
+        <div class="references">
+          {area.data.projects.map(id => {
+            const project = projects.find(entry => entry.id === id);
+            return project ? <a href={url(lang, 'software', id)}>{project.data.name}</a> : null;
+          })}
+          {paper && (
+            <a href={url(lang, 'publications', paper.id)}>
+              {`${paper.data.venue} ${paper.data.year}${lang === 'zh' ? ' 论文' : ' paper'}`}
+            </a>
+          )}
+        </div>
+      </article>
+    );
+  })}
+</div>

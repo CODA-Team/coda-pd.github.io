@@ -2,23 +2,61 @@
 import Search from '@lucide/astro/icons/search';
 import X from '@lucide/astro/icons/x';
 import { pages, pageIds, url, type Lang } from '../site';
-import { projects, areas } from '../data/projects';
-import { people } from '../data/people';
-import { papers } from '../data/publications';
-import { getNews } from '../data/news';
-interface Props { lang: Lang }
+import { getAreas, getNews, getPapers, getPeople, getProjects } from '../lib/content';
+
+interface Props {
+  lang: Lang;
+}
+
 const { lang } = Astro.props;
 const zh = lang === 'zh';
 const title = zh ? '搜索本站' : 'Search this site';
-const entries = [
-  ...pageIds.map(p => [url(lang, p), 'CODA-PD', pages[p][lang], '']),
-  ...people.map(p => [url(lang, 'people', p.id), pages.people[lang], `${p.name} · ${p.chinese}`, p.bio[lang]]),
-  ...areas.map(a => [url(lang, 'research', a.id), pages.research[lang], a.title[lang], a[lang]]),
-  ...projects.map(p => [url(lang, 'software', p.id), pages.software[lang], p.name, p[lang]]),
-  ...papers.map(p => [url(lang, 'publications', p.id), `${p.venue} ${p.year}`, p.title, p.authors.join(' ')]),
-  ...getNews(lang).map(n => [url(lang, 'news', `news-${n.date}`), n.date, n[lang].replace(/[\[\]]/g, ''), '']),
+const [people, areas, projects, papers, news] = await Promise.all([
+  getPeople(),
+  getAreas(),
+  getProjects(),
+  getPapers(),
+  getNews(),
+]);
+
+const plain = (markdown: string) =>
+  markdown.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
+
+const entries: [href: string, type: string, text: string, keywords: string][] = [
+  ...pageIds.map(page => [url(lang, page), 'CODA-PD', pages[page][lang], ''] as [string, string, string, string]),
+  ...people.map(person => [
+    url(lang, 'people', person.id),
+    pages.people[lang],
+    `${person.data.name} · ${person.data.chinese}`,
+    person.data.bio[lang],
+  ] as [string, string, string, string]),
+  ...areas.map(area => [
+    url(lang, 'research', area.id),
+    pages.research[lang],
+    area.data.title[lang],
+    area.data.description[lang],
+  ] as [string, string, string, string]),
+  ...projects.map(project => [
+    url(lang, 'software', project.id),
+    pages.software[lang],
+    project.data.name,
+    project.data.description[lang],
+  ] as [string, string, string, string]),
+  ...papers.map(paper => [
+    url(lang, 'publications', paper.id),
+    `${paper.data.venue} ${paper.data.year}`,
+    paper.data.title,
+    paper.data.authors.join(' '),
+  ] as [string, string, string, string]),
+  ...news.map(item => [
+    url(lang, 'news', `news-${item.group}`),
+    item.date,
+    plain(item[lang].body ?? ''),
+    '',
+  ] as [string, string, string, string]),
 ];
 ---
+
 <button class="search-toggle" type="button" title={title} aria-label={title} aria-haspopup="dialog" hidden>
   <Search size={19} /> <span>{zh ? '搜索' : 'Search'}</span>
 </button>
@@ -37,52 +75,147 @@ const entries = [
   </ul>
   <p role="status" hidden>{zh ? '没有匹配的结果' : 'No results found.'}</p>
 </dialog>
+
 <script>
-  const dialog = document.querySelector<HTMLDialogElement>('#search-dialog')!;
-  const input = dialog.querySelector('input')!;
-  const trigger = document.querySelector<HTMLButtonElement>('.search-toggle')!;
-  const rows = [...dialog.querySelectorAll('li')];
-  const index = rows.map(row => ({
-    row, initial: !row.hidden, text: `${row.textContent} ${row.dataset.search}`.toLowerCase(),
-  }));
-  trigger.hidden = false;
-  trigger.addEventListener('click', () => dialog.showModal());
-  document.addEventListener('keydown', e => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      dialog.showModal();
-    }
-  });
-  input.addEventListener('input', () => {
-    const q = input.value.trim().toLowerCase();
-    for (const {row, initial, text} of index) row.hidden = q ? !text.includes(q) : !initial;
-    dialog.querySelector('p')!.hidden = rows.some(row => !row.hidden);
-    dialog.querySelector('ul')!.scrollTop = 0;
-  });
-  input.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      dialog.close();
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      dialog.querySelector<HTMLAnchorElement>('li:not([hidden]) a')?.click();
-    }
-  });
-  dialog.addEventListener('click', event => {
-    if ((event.target as Element).closest('a') || event.target === dialog) dialog.close();
-  });
+  let cleanup: AbortController | undefined;
+
+  const boot = () => {
+    cleanup?.abort();
+    cleanup = new AbortController();
+    const { signal } = cleanup;
+
+    const dialog = document.querySelector<HTMLDialogElement>('#search-dialog');
+    const trigger = document.querySelector<HTMLButtonElement>('.search-toggle');
+    if (!dialog || !trigger) return;
+
+    const input = dialog.querySelector('input')!;
+    const rows = [...dialog.querySelectorAll('li')];
+    const status = dialog.querySelector('p')!;
+    const index = rows.map(row => ({
+      row,
+      initial: !row.hidden,
+      text: `${row.textContent} ${row.dataset.search}`.toLowerCase(),
+    }));
+
+    trigger.hidden = false;
+    trigger.addEventListener('click', () => dialog.showModal(), { signal });
+
+    document.addEventListener(
+      'keydown',
+      event => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+          event.preventDefault();
+          dialog.showModal();
+        }
+      },
+      { signal },
+    );
+
+    input.addEventListener(
+      'input',
+      () => {
+        const query = input.value.trim().toLowerCase();
+        for (const { row, initial, text } of index) row.hidden = query ? !text.includes(query) : !initial;
+        status.hidden = rows.some(row => !row.hidden);
+        dialog.querySelector('ul')!.scrollTop = 0;
+      },
+      { signal },
+    );
+
+    input.addEventListener(
+      'keydown',
+      event => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          dialog.close();
+        } else if (event.key === 'Enter') {
+          event.preventDefault();
+          dialog.querySelector<HTMLAnchorElement>('li:not([hidden]) a')?.click();
+        }
+      },
+      { signal },
+    );
+
+    dialog.addEventListener(
+      'click',
+      event => {
+        if ((event.target as Element).closest('a') || event.target === dialog) dialog.close();
+      },
+      { signal },
+    );
+  };
+
+  document.addEventListener('astro:page-load', boot);
+  if (document.readyState !== 'loading') boot();
+  else document.addEventListener('DOMContentLoaded', boot);
 </script>
+
 <style>
-  dialog { width:min(90vw,640px); max-height:80dvh; margin:12vh auto auto; padding:0; border:none; border-radius:10px; background:white; color:var(--ink); box-shadow:0 16px 65px #00193633; }
-  dialog::backdrop { background:#00193670; }
-  .search-bar { display:flex; gap:14px; align-items:center; padding:14px 20px; border-bottom:1px solid var(--rule); color:var(--blue); }
-  .search-bar input { width:100%; min-width:0; font:inherit; color:var(--ink); border:0; outline:none; }
-  .search-bar button { padding:6px; display:grid; }
-  ul { max-height:50dvh; overflow:auto; margin:0; padding:8px; }
-  li { list-style:none; }
-  li a { display:block; padding:10px 14px; color:var(--ink); font-size:15px; line-height:1.45; }
-  li a:hover, li a:focus { background:var(--ice); text-decoration:none; }
-  li small { display:block; font-size:12px; color:var(--blue); font-weight:600; }
-  p { padding:2rem; text-align:center; color:var(--muted); }
+  dialog {
+    width: min(90vw, 640px);
+    max-height: 80dvh;
+    margin: 12vh auto auto;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background: white;
+    color: var(--ink);
+    box-shadow: 0 16px 65px #00193633;
+  }
+  dialog::backdrop {
+    background: #00193670;
+  }
+  .search-bar {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--blue);
+  }
+  .search-bar input {
+    width: 100%;
+    min-width: 0;
+    font: inherit;
+    color: var(--ink);
+    border: 0;
+    outline: none;
+  }
+  .search-bar button {
+    padding: 6px;
+    display: grid;
+  }
+  ul {
+    max-height: 50dvh;
+    overflow: auto;
+    margin: 0;
+    padding: 8px;
+  }
+  li {
+    list-style: none;
+  }
+  li a {
+    display: block;
+    padding: 10px 14px;
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  li a:hover,
+  li a:focus {
+    background: var(--ice);
+    text-decoration: none;
+  }
+  li small {
+    display: block;
+    font-size: 12px;
+    color: var(--blue);
+    font-weight: 600;
+  }
+  p {
+    padding: 2rem;
+    text-align: center;
+    color: var(--muted);
+  }
 </style>

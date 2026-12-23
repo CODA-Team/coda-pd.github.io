@@ -1,28 +1,68 @@
 # CODA-PD · Fudan University
 
-Static bilingual website for the physical design group. The English homepage is at
-`/coda-pd.github.io/` and the Chinese version is at `/coda-pd.github.io/zh/`.
+Static bilingual site for the physical design group. English lives at `/coda-pd.github.io/`,
+Chinese at `/coda-pd.github.io/zh/`. Built with Astro, deployed to GitHub Pages by
+`.github/workflows/pages.yml`.
 
-## Local development
+## 日常修改：只改 Markdown
 
-Use Node.js 22.12+ and npm. Run `npm ci`, then `npm run dev` and follow the printed URL (including the project path). `npm run check` runs type checks. `npm run build` generates `dist/` and `npm run preview` serves that build.
+内容都在 `src/content/` 下，由 `src/content.config.ts` 里的 schema 校验。字段写错、缺语言、
+少链接都会在构建时直接报错，不会悄悄上线一个坏页面。
 
-After building, `npx playwright install chromium` (once) and `npm test` check both languages, links, responsive layout, search, and citation controls. The tests start and stop their own local preview on port 4325.
+| 想做什么 | 改哪里 |
+|---|---|
+| 加/改成员 | `src/content/people/<id>.md`，`id` 就是 `#五行锚点`，`name` 要和论文里的英文作者名一致才能自动互链 |
+| 加论文 | `src/content/papers/<citation-key>.md`，文件名就是论文页锚点，也是 BibTeX 的 key |
+| 发一条动态 | 同时新建 `src/content/news/<slug>-en.md` 和 `<slug>-zh.md`，两边 `date` 必须一致 |
+| 改研究方向 | `src/content/research/<id>.md`，`projects` 和 `paper` 填其他文件的 id |
+| 改开源项目 | `src/content/projects/<id>.md` |
+| 改导航、页脚、机构名 | `src/site.ts` |
 
-## 编辑内容
+几条约定：
 
-- `src/data/news.ts`：中英文动态，新的放在最前面。中括号中的文字按顺序对应 `links`；链接数量不符会导致构建失败。首页展示前四条。
-- `src/data/people.ts`：维护成员及其公开资料。英文姓名应与论文作者名一致，以自动关联作者链接。仅列经确认的成员；不要将所有合作者自动加入。`contact` 指定咨询联系人。
-- `src/data/projects.ts`：研究方向、开源项目及关联的论文 ID。`src/data/publications.ts`：论文、资源链接和 BibTeX，首页展示 `featured: true` 的论文。
-- `src/site.ts`：共享文案和地址。`src/layouts/Layout.astro`：公共页眉、导航、页脚。`src/components/Home.astro`：课题组介绍。`src/styles/site.css`：桌面和移动端样式。
-- 修改 ID 需要同步检查站内链接。公开前请审核人员名单、论文与招生措辞、院徽使用及院系审批要求。
+- 同一个条目里，中英文放在同一个 frontmatter 的 `en` / `zh` 字段，避免两份内容走样。
+- 动态是唯一需要两个文件的类型，因为正文要用真实的 Markdown 链接，不能塞进 frontmatter。
+- Markdown 里写站内链接直接用站点根路径，例如 `[ReviewDSE](/publications/#zheng2026reviewdse)`；
+  构建时会自动加上 GitHub Pages 的子路径前缀，将来换独立域名只改 `paths.mjs`。
+- 只写已经确认的成员，论文合作者不要自动当成组员。
 
-## GitHub Pages
+## 设计基线
 
-Select **GitHub Actions** as the Pages source under repository Settings → Pages. The workflow builds and deploys pushes to `main`. There is no custom domain. `paths.mjs` holds the project base; `astro.config.mjs` holds the origin. Do not commit `dist/` or `node_modules/`.
+- 排版：Source Serif 4（西文标题）+ Noto Serif SC（中文标题）+ Inter（正文，中文回落到
+  系统无衬线）。思源宋体只用于标题，所以只下载标题用到的字形分片。
+- 动效：全站共用 `--dur-1/2/3` 与 `--ease-out` 一条缓动；滚动入场统一 10px + 淡入，
+  列表按 45ms 递进。`prefers-reduced-motion` 下全部关闭。
+- 渐进增强：`data-reveal` 只有在 JS 生效时才隐藏；脚本失败或禁用 JS 时内容照常可读。
+- 链接在正文里始终带下划线，颜色不是唯一线索。
 
-## Credits and sources
+## 本地命令
 
-- Adapted the academic page organization and author-link component of [Tong Group Lab Website Template](https://github.com/tonggroup/lab-website-template/tree/34806d577b221bdd97131aa8596a1d35a0b90de5) (MIT; see `public/licenses/tonggroup.txt`). Design reference: [UCSD VLSI CAD Laboratory](https://vlsicad.ucsd.edu/). No UCSD assets are embedded.
-- The college emblem and wordmark are from [Fudan ICMNE](https://icmne.fudan.edu.cn/): [white mark](https://icmne.fudan.edu.cn/_upload/tpl/15/2c/5420/template5420/images/logo.png) and [color lockup](https://icmne.fudan.edu.cn/_upload/tpl/15/2c/5420/template5420/images/logo2.png), cropped and resized. Rights remain with the institution. Fonts and icon licenses: `public/licenses/`.
-- Profiles: [Zhiang Wang](https://icmne.fudan.edu.cn/97/b8/c48925a759736/page.htm), [Zhiyu Zheng](https://zhiyuzheng.com/). Research and publications link directly to the source projects, conference programs and papers. Additional records: [UCSD conference list](https://vlsicad.ucsd.edu/Publications/Conferences/index.html), [MLCAD 2026](https://mlcad.org/symposium/2026/program/), [ISPD 2026](https://dblp.org/db/conf/ispd/ispd2026.html), [ASP-DAC 2027](https://www.aspdac.com/aspdac2027/).
+```bash
+npm ci
+npm run dev        # 本地预览，注意访问打印出来的带 /coda-pd.github.io/ 的地址
+npm run check      # 类型 + schema 检查
+npm run build      # 构建到 dist/，并自动裁剪字体分片
+npm run budget     # 体积预算（gzip）
+npm test           # Playwright：中英文页面、链接、搜索、动效降级、无 JS 可读
+npm run verify     # 以上全部串起来
+```
+
+`npx playwright install chromium` 只需执行一次。
+
+## 两个构建后处理
+
+- `scripts/prune-fonts.mjs`：统计标题实际用到的中日韩字符，只保留命中的字体分片，并删掉
+  没用到的 woff。新增中文标题后如果出现个别字回落到系统宋体，重新构建即可自动纳入。
+- `scripts/check-budget.mjs`：按 gzip 体积守住 JS / CSS / 单页上限，防止以后顺手引进大库。
+
+## 部署
+
+仓库 Settings → Pages → Source 选 **GitHub Actions**。之后 push 到 `main` 自动构建部署。
+`dist/`、`node_modules/`、`.preview/` 都不入库。
+
+## 来源与许可
+
+- 页面结构与作者互链思路改编自 [Tong Group Lab Website Template](https://github.com/tonggroup/lab-website-template/tree/34806d577b221bdd97131aa8596a1d35a0b90de5)（MIT，见 `public/licenses/tonggroup.txt`）；版式参考 [UCSD VLSI CAD Laboratory](https://vlsicad.ucsd.edu/)，未使用其素材。
+- 院徽与院名组合取自 [复旦 ICMNE](https://icmne.fudan.edu.cn/)：[白色标识](https://icmne.fudan.edu.cn/_upload/tpl/15/2c/5420/template5420/images/logo.png)、[彩色组合](https://icmne.fudan.edu.cn/_upload/tpl/15/2c/5420/template5420/images/logo2.png)，仅做裁剪缩放，权利归学院。
+- 字体与图标许可见 `public/licenses/`。
+- 人员与论文信息： [Zhiang Wang](https://icmne.fudan.edu.cn/97/b8/c48925a759736/page.htm)、[Zhiyu Zheng](https://zhiyuzheng.com/)；会议与论文链接指向原始来源。

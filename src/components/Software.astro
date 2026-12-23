@@ -1,15 +1,23 @@
 ---
 import Arrow from '@lucide/astro/icons/arrow-up-right';
-import { projects } from '../data/projects';
 import type { Lang } from '../site';
-interface Props { lang: Lang }
+import { getProjects } from '../lib/content';
+
+interface Props {
+  lang: Lang;
+}
+
 const { lang } = Astro.props;
+const projects = await getProjects();
 ---
+
 <p class="lede">{lang === 'zh' ? '以下是课题组参与开发或用于研究的开源工具、评测流程和论文复现实验。点击项目名称可查看源代码与使用说明。' : 'Open-source tools, evaluation flows and paper artifacts we build or use in our research. Each project links to its source code and documentation.'}</p>
-{projects.map(p => (
-  <article class="entry" id={p.id}>
-    <h2><a href={`https://github.com/${p.repo}`}>{p.name} <Arrow size={18} /></a></h2>
-    <div class="role">{p.repo.split('/')[0]}</div>
-    <p>{p[lang]}</p>
-  </article>
-))}
+<div data-reveal-group>
+  {projects.map(project => (
+    <article class="entry" id={project.id} data-reveal>
+      <h2><a href={`https://github.com/${project.data.repo}`}>{project.data.name} <Arrow size={18} /></a></h2>
+      <div class="role">{project.data.repo.split('/')[0]}</div>
+      <p>{project.data.description[lang]}</p>
+    </article>
+  ))}
+</div>

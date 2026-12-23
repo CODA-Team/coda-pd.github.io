@@ -19,6 +19,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check && npm run build
+      - run: npm run budget
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

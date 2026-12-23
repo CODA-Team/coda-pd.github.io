@@ -1,24 +1,48 @@
 ---
 import Arrow from '@lucide/astro/icons/arrow-up-right';
 import type { Lang } from '../site';
-import { people, categories } from '../data/people';
-interface Props { lang: Lang }
+import { getPeople } from '../lib/content';
+
+interface Props {
+  lang: Lang;
+}
+
 const { lang } = Astro.props;
 const zh = lang === 'zh';
+const labels = {
+  faculty: { en: 'Faculty', zh: '教师' },
+  students: { en: 'Students', zh: '学生' },
+  alumni: { en: 'Alumni', zh: '校友' },
+};
+const people = await getPeople();
+const groups = (['faculty', 'students', 'alumni'] as const)
+  .map(category => ({ category, members: people.filter(person => person.data.category === category) }))
+  .filter(group => group.members.length > 0);
 ---
-{Object.entries(categories).map(([key, label]) => (
-  <section id={key}>
-    <h2 class="group-title">{label[lang]}</h2>
-    {people.filter(p => p.category === key).map(p => (
-      <article class="entry" id={p.id}>
-        <h3><a href={p.website}>{zh ? p.chinese : p.name} <span>{zh ? p.name : p.chinese}</span> <Arrow size={17} /></a></h3>
-        <div class="role">{p.role[lang]}</div>
-        <p>{p.bio[lang]}</p>
-        <div class="references">
-          <a href={`mailto:${p.email}`}>{p.email}</a>
-          <a href={p.website}>{zh ? '个人主页' : 'Profile'} <Arrow size={15} /></a>
-        </div>
-      </article>
-    ))}
+
+{groups.map(({ category, members }) => (
+  <section id={category}>
+    <h2 class="group-title">{labels[category][lang]}</h2>
+    <div data-reveal-group>
+      {members.map(person => (
+        <article class="entry" id={person.id} data-reveal>
+          <h3>
+            <a href={person.data.website}>
+              {zh ? person.data.chinese : person.data.name}
+              {' '}<span>{zh ? person.data.name : person.data.chinese}</span>{' '}
+              <Arrow size={17} />
+            </a>
+          </h3>
+          <div class="role">{person.data.role[lang]}</div>
+          <p>{person.data.bio[lang]}</p>
+          <div class="references">
+            {person.data.email && <a href={`mailto:${person.data.email}`}>{person.data.email}</a>}
+            {person.data.website && (
+              <a href={person.data.website}>{zh ? '个人主页' : 'Profile'} <Arrow size={15} /></a>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
   </section>
 ))}

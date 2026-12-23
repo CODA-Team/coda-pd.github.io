@@ -1,13 +1,19 @@
 ---
 import ArrowRight from '@lucide/astro/icons/arrow-right';
 import { links, url, type Lang } from '../site';
-import { papers } from '../data/publications';
+import { getPapers } from '../lib/content';
 import NewsList from './NewsList.astro';
 import PaperList from './PaperList.astro';
-interface Props { lang: Lang }
+
+interface Props {
+  lang: Lang;
+}
+
 const { lang } = Astro.props;
 const zh = lang === 'zh';
+const featured = (await getPapers()).filter(paper => paper.data.featured);
 ---
+
 <section class="intro">
   <h1>{zh ? '欢迎来到 CODA-PD' : 'Welcome to CODA-PD'}</h1>
   {zh ? (
@@ -28,5 +34,5 @@ const zh = lang === 'zh';
     <h2>{zh ? '论文选读' : 'Selected Publications'}</h2>
     <a href={url(lang, 'publications')}>{zh ? '全部论文' : 'All publications'} <ArrowRight size={16} /></a>
   </div>
-  <PaperList lang={lang} papers={papers.filter(p => p.featured)} />
+  <PaperList lang={lang} papers={featured} />
 </section>

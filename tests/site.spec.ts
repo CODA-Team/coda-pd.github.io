@@ -3,28 +3,34 @@ import { base } from '../paths.mjs';
 
 const routes = ['', 'news/', 'people/', 'research/', 'publications/', 'software/', 'contact/'];
 
-test('all static pages, images, links and fragment targets work under the project base', async ({ page }) => {
+test('every page renders, links resolve and fragment targets exist', async ({ page }) => {
   const targets = new Map<string, string[]>();
   const links: string[] = [];
   const failures: string[] = [];
-  page.on('response', response => { if (response.status() >= 400) failures.push(response.status() + ' ' + response.url()); });
+  page.on('response', response => {
+    if (response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
+  });
   page.on('pageerror', error => failures.push(String(error)));
+
   for (const language of ['', 'zh/']) {
     for (const route of routes) {
       await page.goto(`./${language}${route}`);
       await expect(page.locator('main h1')).toHaveCount(1);
       await expect(page.locator('nav [aria-current="page"]')).toHaveAttribute('href', base + language + route);
       await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://coda-team.github.io' + base + language + route);
+
       const ids = await page.locator('[id]').evaluateAll(nodes => nodes.map(node => node.id));
-      expect(new Set(ids).size).toBe(ids.length);
+      expect(new Set(ids).size, `duplicate ids on ${route}`).toBe(ids.length);
       targets.set(new URL(page.url()).pathname, ids);
-      links.push(...await page.locator('a[href]').evaluateAll(anchors => anchors.map(a => (a as HTMLAnchorElement).href)));
+      links.push(...(await page.locator('a[href]').evaluateAll(anchors => anchors.map(a => (a as HTMLAnchorElement).href))));
+
       await page.locator('footer').scrollIntoViewIfNeeded();
       for (const image of await page.locator('img').all()) {
         await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
       }
     }
   }
+
   for (const href of new Set(links)) {
     const { origin, pathname, hash } = new URL(href);
     if (origin !== new URL(page.url()).origin) continue;
@@ -34,22 +40,61 @@ test('all static pages, images, links and fragment targets work under the projec
   expect(failures).toEqual([]);
 });
 
-test('search, language switch, citation copy and author links', async ({ page, context }) => {
+test('content collections produced the expected entries in both languages', async ({ page }) => {
+  await page.goto('./publications/');
+  await expect(page.locator('.paper')).toHaveCount(8);
+  // Three links resolve to doi.org: the ISPD title, its DOI entry, and the arXiv DOI.
+  await expect(page.locator('.paper a[href*="doi.org"]')).toHaveCount(3);
+
+  await page.goto('./news/');
+  await expect(page.locator('.news-list li')).toHaveCount(7);
+  await expect(page.locator('#news-2026-12-aspdac')).toBeVisible();
+
+  await page.goto('./zh/news/');
+  await expect(page.locator('.news-list li')).toHaveCount(7);
+  await expect(page.locator('#news-2026-12-aspdac')).toContainText('ASP-DAC 2027');
+
+  await page.goto('./people/');
+  await expect(page.locator('article.entry')).toHaveCount(2);
+  await expect(page.locator('#faculty')).toBeVisible();
+});
+
+test('a link written as /path in Markdown keeps the project base', async ({ page }) => {
+  await page.goto('./news/');
+  const href = await page.locator('#news-2026-12-aspdac a').first().getAttribute('href');
+  expect(href).toBe('https://www.aspdac.com/aspdac2027/');
+  const internal = await page.locator('#news-2026-11-iccad a').nth(1).getAttribute('href');
+  expect(internal).toBe(`${base}publications/#hammad2026unified3d`);
+});
+
+test('search, language switch, citations and author links still work after client navigation', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('./');
   await expect(page.getByRole('dialog', { includeHidden: true })).toBeHidden();
-  await page.getByRole('button', {name: 'Search this site'}).click();
+
+  // Move between pages through the sidebar so the router, not the browser, swaps the DOM.
+  await page.locator('aside nav a').nth(4).click();
+  await expect(page).toHaveURL(/publications\/$/);
+  await page.locator('aside nav a').nth(0).click();
+  await expect(page).toHaveURL(/\/coda-pd\.github\.io\/$/);
+
+  // The enhancers must rebind themselves after that swap.
+  await page.getByRole('button', { name: 'Search this site' }).click();
   await page.getByRole('searchbox').fill('White-box');
   await page.getByRole('searchbox').press('Enter');
   await expect(page).toHaveURL(/publications\/#zheng2026reviewdse$/);
+
   await page.locator('.language').click();
   await expect(page).toHaveURL(/zh\/publications\/#zheng2026reviewdse$/);
+
   const paper = page.locator('#zheng2026reviewdse');
   await paper.locator('summary').click();
   await paper.locator('button').click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('@inproceedings{zheng2026reviewdse,');
+
   await paper.getByRole('link', { name: 'Zhiyu Zheng' }).click();
   await expect(page).toHaveURL(/zh\/people\/#zhiyu-zheng$/);
+
   await page.keyboard.press('Control+k');
   await page.getByRole('searchbox').fill('missing search entry');
   await expect(page.getByRole('status')).toBeVisible();
@@ -57,7 +102,7 @@ test('search, language switch, citation copy and author links', async ({ page, c
   await expect(page.getByRole('dialog')).toBeHidden();
 });
 
-test('desktop and phone layout', async ({ page }) => {
+test('layout holds from desktop to a 320px phone', async ({ page }) => {
   for (const width of [1440, 1024, 800, 390, 320]) {
     await page.setViewportSize({ width, height: 920 });
     for (const path of ['', 'zh/', 'publications/', 'zh/people/', 'research/', 'zh/software/', 'contact/']) {
@@ -66,10 +111,16 @@ test('desktop and phone layout', async ({ page }) => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} ${width}`).toBe(width);
       if (process.env.CODA_SCREENSHOTS && [1440, 390].includes(width) && ['', 'zh/', 'publications/'].includes(path)) {
         const name = path.replace('/', '') || 'home';
+        // A full-page screenshot does not scroll, so settle the reveal state
+        // instead of racing IntersectionObserver in a headless capture.
+        await page.addStyleTag({ content: '.js [data-reveal]{opacity:1!important;transform:none!important;transition:none!important}' });
         await page.screenshot({ path: `${process.env.CODA_SCREENSHOTS}/${name}-${width}.png`, fullPage: true });
       }
     }
   }
+
+  await page.setViewportSize({ width: 390, height: 920 });
+  await page.goto('./');
   const menu = page.getByRole('button', { name: 'Navigation menu' });
   await menu.click();
   await expect(page.locator('#navigation')).toBeVisible();
@@ -78,4 +129,43 @@ test('desktop and phone layout', async ({ page }) => {
   await menu.click();
   await page.getByRole('link', { name: 'Open Source', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Open Source' })).toBeVisible();
+});
+
+test('reveal animation never leaves content hidden', async ({ page }) => {
+  await page.goto('./people/');
+  const first = page.locator('[data-reveal]').first();
+  await expect(first).toHaveClass(/is-revealed/);
+  await expect.poll(() => first.evaluate(el => getComputedStyle(el).opacity)).toBe('1');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./publications/');
+  const paper = page.locator('[data-reveal]').first();
+  await expect(paper).toHaveClass(/is-revealed/);
+});
+
+test('structured data, sitemap and feed are published', async ({ page, request }) => {
+  await page.goto('./');
+  const json = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText());
+  expect(json['@type']).toBe('ResearchOrganization');
+  expect(json.parentOrganization.name).toBe('Fudan University');
+
+  const sitemap = await request.get(`${base}sitemap-0.xml`);
+  expect(sitemap.ok()).toBe(true);
+  expect(await sitemap.text()).toContain(`${base}zh/publications/`);
+
+  await page.goto('./news/');
+  const feedHref = await page.locator('link[type="application/rss+xml"]').getAttribute('href');
+  const feed = await request.get(feedHref!);
+  expect(feed.ok()).toBe(true);
+  expect(await feed.text()).toContain('3D-Syn');
+});
+
+test('pages remain readable with JavaScript disabled', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(`http://127.0.0.1:4325${base}`);
+  await expect(page.getByRole('heading', { name: 'Welcome to CODA-PD' })).toBeVisible();
+  await expect(page.locator('.news-list li').first()).toBeVisible();
+  await expect.poll(() => page.locator('.news-list li').first().evaluate(el => getComputedStyle(el).opacity)).toBe('1');
+  await context.close();
 });
