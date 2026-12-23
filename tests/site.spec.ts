@@ -58,9 +58,9 @@ test('pages expose a social share card image', async ({ page }) => {
 
 test('content collections produced the expected entries in both languages', async ({ page }) => {
   await page.goto('./publications/');
-  await expect(page.locator('.paper')).toHaveCount(8);
-  // Three links resolve to doi.org: the ISPD title, its DOI entry, and the arXiv DOI.
-  await expect(page.locator('.paper a[href*="doi.org"]')).toHaveCount(3);
+  await expect(page.locator('.paper')).toHaveCount(47);
+  // Every publication links its DOI twice: on the title and in the DOI link.
+  await expect(page.locator('.paper a[href*="doi.org"]')).toHaveCount(69);
 
   await page.goto('./news/');
   await expect(page.locator('.news-list li')).toHaveCount(7);
@@ -73,6 +73,10 @@ test('content collections produced the expected entries in both languages', asyn
   await page.goto('./people/');
   await expect(page.locator('article.entry')).toHaveCount(2);
   await expect(page.locator('#faculty')).toBeVisible();
+  await expect(page.locator('#zhiang-wang a[href="https://orcid.org/0000-0002-6669-9702"]')).toBeVisible();
+  await expect(page.locator('#zhiang-wang a[href="https://github.com/ZhiangWang033"]')).toBeVisible();
+  await expect(page.locator('#zhiyu-zheng a[href="https://orcid.org/0009-0004-4026-7057"]')).toBeVisible();
+  await expect(page.locator('#zhiyu-zheng a[href="https://github.com/shifengzhicheng"]')).toBeVisible();
 });
 
 test('a link written as /path in Markdown keeps the project base', async ({ page }) => {

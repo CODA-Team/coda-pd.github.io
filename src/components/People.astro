@@ -56,6 +56,12 @@ const groups = (['faculty', 'students', 'alumni'] as const)
               {person.data.website && (
                 <a href={person.data.website}>{zh ? '个人主页' : 'Profile'} <Arrow size={15} /></a>
               )}
+              {person.data.orcid && (
+                <a href={person.data.orcid}>ORCID <Arrow size={15} /></a>
+              )}
+              {person.data.github && (
+                <a href={person.data.github}>GitHub <Arrow size={15} /></a>
+              )}
             </div>
           </article>
         ))}

@@ -1,0 +1,10 @@
+---
+title: "ML for Design QoR Prediction"
+authors: ["Andrew B. Kahng", "Zhiang Wang"]
+venue: "Springer"
+year: 2022
+note: "Book chapter"
+url: "https://doi.org/10.1007/978-3-031-13074-8_1"
+doi: "10.1007/978-3-031-13074-8_1"
+pages: "3--33"
+---

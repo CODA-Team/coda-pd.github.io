@@ -15,4 +15,6 @@ bio:
   zh: 一两句话介绍研究方向。
 email: name@fudan.edu.cn   # 可选，不需要可删除整行
 website: https://example.com   # 可选，不需要可删除整行
+orcid: https://orcid.org/0000-0000-0000-0000   # 可选，整条 ORCID 链接
+github: https://github.com/username   # 可选，整个 GitHub 主页链接
 ---

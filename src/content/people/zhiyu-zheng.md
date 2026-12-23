@@ -11,4 +11,6 @@ bio:
   zh: 研究三维集成电路物理实现、时序收敛和机器学习辅助电子设计自动化，参与太维平台及面对面键合三维芯片评测流程的开发。
 email: zyzheng24@m.fudan.edu.cn
 website: https://zhiyuzheng.com/
+orcid: https://orcid.org/0009-0004-4026-7057
+github: https://github.com/shifengzhicheng
 ---

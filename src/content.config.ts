@@ -31,6 +31,8 @@ const localized = z.object({ en: z.string(), zh: z.string() });
 //   zh: 一两句话介绍研究方向。
 // email: name@fudan.edu.cn   # 可选
 // website: https://...       # 可选
+// orcid: https://orcid.org/0000-0000-0000-0000   # 可选
+// github: https://github.com/username            # 可选
 // ---
 const people = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/people' }),
@@ -43,6 +45,8 @@ const people = defineCollection({
     bio: localized,
     email: z.string().optional(),
     website: z.string().optional(),
+    orcid: z.string().optional(),
+    github: z.string().optional(),
   }),
 });
 

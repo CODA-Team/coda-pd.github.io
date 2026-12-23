@@ -11,7 +11,7 @@ Chinese at `/coda-pd.github.io/zh/`. Built with Astro, deployed to GitHub Pages 
 
 | 想做什么 | 改哪里 |
 |---|---|
-| 加/改成员 | `src/content/people/<id>.md`，`id` 就是 `#五行锚点`，`name` 要和论文里的英文作者名一致才能自动互链 |
+| 加/改成员 | `src/content/people/<id>.md`，`id` 就是 `#五行锚点`，`name` 要和论文里的英文作者名一致才能自动互链；可选填 `website`、`orcid`、`github` |
 | 加论文 | `src/content/papers/<citation-key>.md`，文件名就是论文页锚点，也是 BibTeX 的 key |
 | 发一条动态 | 同时新建 `src/content/news/<slug>-en.md` 和 `<slug>-zh.md`，两边 `date` 必须一致 |
 | 改研究方向 | `src/content/research/<id>.md`，`projects` 和 `paper` 填其他文件的 id |
