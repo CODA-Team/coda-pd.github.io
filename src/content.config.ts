@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
+import { paperNotes } from './lib/i18n';
 
 // Every prose field carries both languages, so one file stays the single
 // source of truth for a person, paper or project.
@@ -59,9 +60,10 @@ const people = defineCollection({
 // authors: ["Zhiyu Zheng", "Zhiang Wang"]
 // venue: ICCAD             # 会议/期刊简称；预印本写 arXiv
 // year: 2026
-// note: Accepted           # 可选：Accepted / Under review 等
+// note: Accepted           # 可选：可用值见 src/lib/i18n.ts 中的 paperNotes
 // featured: false
 // url: https://...          # 出版社页面、arXiv 或 DOI 链接
+// urlIsProgram: true     # 仅当 url 指向会议日程时填写
 // pdf: https://...          # 可选
 // slides: https://...       # 可选
 // code: https://...         # 可选
@@ -75,7 +77,8 @@ const papers = defineCollection({
     authors: z.array(z.string()).min(1),
     venue: z.string(),
     year: z.number().int().min(1990).max(2100),
-    note: z.string().optional(),
+    note: z.enum(Object.keys(paperNotes) as (keyof typeof paperNotes)[]).optional(),
+    urlIsProgram: z.boolean().default(false),
     featured: z.boolean().default(false),
     url: z.string(),
     pdf: z.string().optional(),
@@ -88,7 +91,7 @@ const papers = defineCollection({
 
 // 动态：每一条必须是成对的两个文件 <slug>-en.md 和 <slug>-zh.md，
 // 两边 date 必须一致，否则构建失败。正文就是 Markdown，站内链接写根路径
-// （例如 [某论文](/publications/#zheng2026reviewdse)），构建时会自动补子路径。
+// （例如 [某论文](/publications/#zheng2026reviewdse)），构建时会自动补部署和语言前缀。
 //
 // ---
 // date: 2026-12               # YYYY-MM

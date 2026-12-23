@@ -1,5 +1,6 @@
 ---
 import Copy from '@lucide/astro/icons/copy';
+import { labels, paperNotes } from '../lib/i18n';
 import type { Lang } from '../site';
 import type { Paper } from '../lib/content';
 import AuthorList from './AuthorList.astro';
@@ -32,16 +33,16 @@ function bibtex({ id, data }: Paper) {
 <div class="papers" data-reveal-group>
   {papers.map(paper => (
     <article id={paper.id} class="paper" data-reveal>
-      <div class="venue">{paper.data.venue}{' '}<span>{paper.data.year}</span></div>
+      <div class="venue" lang="en">{paper.data.venue}{' '}<span>{paper.data.year}</span></div>
       <div class="paper-body">
         <h3 lang="en"><a href={paper.data.url}>{paper.data.title}</a></h3>
         <AuthorList lang={lang} authors={paper.data.authors} />
         <div class="paper-links">
-          {paper.data.note && <em>{paper.data.note}</em>}
-          {paper.data.note === 'Accepted' && <a href={paper.data.url}>{zh ? '会议日程' : 'Program'}</a>}
+          {paper.data.note && <em>{zh ? paperNotes[paper.data.note] : paper.data.note}</em>}
+          {paper.data.urlIsProgram && <a href={paper.data.url}>{labels.program[lang]}</a>}
           {paper.data.pdf && <a href={paper.data.pdf}>PDF</a>}
-          {paper.data.slides && <a href={paper.data.slides}>{zh ? '报告幻灯片' : 'Slides'}</a>}
-          {paper.data.code && <a href={paper.data.code}>{zh ? '代码' : 'Code'}</a>}
+          {paper.data.slides && <a href={paper.data.slides}>{labels.slides[lang]}</a>}
+          {paper.data.code && <a href={paper.data.code}>{labels.code[lang]}</a>}
           {paper.data.doi && <a href={`https://doi.org/${paper.data.doi}`}>DOI</a>}
           <details>
             <summary>BibTeX</summary>
@@ -49,12 +50,12 @@ function bibtex({ id, data }: Paper) {
               <button
                 type="button"
                 data-copy
-                data-ok={zh ? '已复制' : 'Copied'}
-                data-fail={zh ? '请手动复制' : 'Select and copy'}
+                data-ok={labels.copied[lang]}
+                data-fail={labels.copyFailed[lang]}
               >
-                <Copy size={14} /><span aria-live="polite">{zh ? '复制' : 'Copy'}</span>
+                <Copy size={14} /><span aria-live="polite">{labels.copy[lang]}</span>
               </button>
-              <pre>{bibtex(paper)}</pre>
+              <pre lang="en">{bibtex(paper)}</pre>
             </div>
           </details>
         </div>

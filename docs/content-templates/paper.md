@@ -6,9 +6,10 @@ title: "Paper title"
 authors: ["Author One", "Author Two"]
 venue: ICCAD
 year: 2026
-note: Accepted          # 可选：Accepted / Under review 等
+note: Accepted          # 可选：可用值见 src/lib/i18n.ts 中的 paperNotes
 featured: false
 url: https://example.com   # 必填：出版社页面、arXiv 或 DOI 链接
+# urlIsProgram: true  # 仅当 url 指向会议日程时取消注释
 pdf: https://example.com/paper.pdf   # 可选
 slides: https://example.com/slides.pdf   # 可选
 code: https://github.com/owner/repo   # 可选

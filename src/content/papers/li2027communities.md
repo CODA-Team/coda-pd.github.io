@@ -4,5 +4,6 @@ authors: ["Ke Li", "Pengju Zhang", "Zhiyu Zheng", "Yuhao Ren", "Keren Zhu", "Zhi
 venue: ASP-DAC
 year: 2027
 note: Accepted
+urlIsProgram: true
 url: https://easychair.org/smart-program/ASP-DAC2027/2027-01-27.html#talk:329749
 ---

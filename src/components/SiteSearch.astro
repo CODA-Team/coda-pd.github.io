@@ -1,8 +1,9 @@
 ---
+import PersonName from './PersonName.astro';
 import Search from '@lucide/astro/icons/search';
 import X from '@lucide/astro/icons/x';
 import { pages, pageIds, url, type Lang } from '../site';
-import { getAreas, getNews, getPapers, getPeople, getProjects } from '../lib/content';
+import { type Person, getAreas, getNews, getPapers, getPeople, getProjects } from '../lib/content';
 
 interface Props {
   lang: Lang;
@@ -22,38 +23,46 @@ const [people, areas, projects, papers, news] = await Promise.all([
 const plain = (markdown: string) =>
   markdown.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim();
 
-const entries: [href: string, type: string, text: string, keywords: string][] = [
-  ...pageIds.map(page => [url(lang, page), 'CODA-PD', pages[page][lang], ''] as [string, string, string, string]),
-  ...people.map(person => [
-    url(lang, 'people', person.id),
-    pages.people[lang],
-    `${person.data.name} · ${person.data.chinese}`,
-    person.data.bio[lang],
-  ] as [string, string, string, string]),
-  ...areas.map(area => [
-    url(lang, 'research', area.id),
-    pages.research[lang],
-    area.data.title[lang],
-    area.data.description[lang],
-  ] as [string, string, string, string]),
-  ...projects.map(project => [
-    url(lang, 'software', project.id),
-    pages.software[lang],
-    project.data.name,
-    project.data.description[lang],
-  ] as [string, string, string, string]),
-  ...papers.map(paper => [
-    url(lang, 'publications', paper.id),
-    `${paper.data.venue} ${paper.data.year}`,
-    paper.data.title,
-    paper.data.authors.join(' '),
-  ] as [string, string, string, string]),
-  ...news.map(item => [
-    url(lang, 'news', `news-${item.group}`),
-    item.date,
-    plain(item[lang].body ?? ''),
-    '',
-  ] as [string, string, string, string]),
+interface Entry {
+  href: string;
+  type: string;
+  text: string | Person;
+  textLang?: 'en';
+  keywords?: string;
+}
+
+const entries: Entry[] = [
+  ...pageIds.map(page => ({ href: url(lang, page), type: 'CODA-PD', text: pages[page][lang] })),
+  ...people.map(person => ({
+    href: url(lang, 'people', person.id),
+    type: pages.people[lang],
+    text: person,
+    keywords: person.data.bio[lang],
+  })),
+  ...areas.map(area => ({
+    href: url(lang, 'research', area.id),
+    type: pages.research[lang],
+    text: area.data.title[lang],
+    keywords: area.data.description[lang],
+  })),
+  ...projects.map(project => ({
+    href: url(lang, 'software', project.id),
+    type: pages.software[lang],
+    text: project.data.name,
+    keywords: project.data.description[lang],
+  })),
+  ...papers.map(paper => ({
+    href: url(lang, 'publications', paper.id),
+    type: `${paper.data.venue} ${paper.data.year}`,
+    text: paper.data.title,
+    textLang: 'en' as const,
+    keywords: paper.data.authors.join(' '),
+  })),
+  ...news.map(item => ({
+    href: url(lang, 'news', `news-${item.group}`),
+    type: item.date,
+    text: plain(item[lang].body ?? ''),
+  })),
 ];
 ---
 
@@ -67,9 +76,12 @@ const entries: [href: string, type: string, text: string, keywords: string][] = 
     <button aria-label={zh ? '关闭' : 'Close'}><X size={20} /></button>
   </form>
   <ul>
-    {entries.map(([href, type, text, keywords], i) => (
+    {entries.map(({ href, type, text, textLang, keywords = '' }, i) => (
       <li data-search={keywords} hidden={i >= pageIds.length}>
-        <a href={href}><small>{type}</small> {text}</a>
+        <a href={href} lang={textLang}>
+          <small>{type}</small>
+          {typeof text === 'string' ? text : <PersonName person={text} lang={lang} />}
+        </a>
       </li>
     ))}
   </ul>
@@ -206,6 +218,11 @@ const entries: [href: string, type: string, text: string, keywords: string][] = 
   li a:focus {
     background: var(--ice);
     text-decoration: none;
+  }
+  li a :global(.alternate-name) {
+    font-size: 0.88em;
+    color: var(--muted);
+    margin-left: 4px;
   }
   li small {
     display: block;

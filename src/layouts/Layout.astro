@@ -11,6 +11,7 @@ import Arrow from '@lucide/astro/icons/arrow-up-right';
 import Menu from '@lucide/astro/icons/menu';
 import X from '@lucide/astro/icons/x';
 import Globe from '@lucide/astro/icons/globe';
+import { labels } from '../lib/i18n';
 import SiteSearch from '../components/SiteSearch.astro';
 import { pages, pageIds, url, links, college, university, group, type Page, type Lang } from '../site';
 import '@fontsource/noto-serif-sc/600.css';
@@ -36,7 +37,7 @@ const ogImageAlt = zh
   : 'CODA-PD Physical Design Group · Fudan University';
 const home = new URL(base, Astro.site).href;
 const resources = [
-  ['CODA Lab', zh ? links.coda + 'zh/' : links.coda],
+  [labels.lab[lang], zh ? links.coda + 'zh/' : links.coda],
   ['CODA-Team · GitHub', links.github],
   [zh ? '学院官网 · ICMNE' : 'ICMNE', links.college],
   [university[lang], links.university],
@@ -51,7 +52,7 @@ const jsonLd = {
     ? '复旦大学集成电路与微纳电子创新学院的物理设计课题组。'
     : 'A physical design research group at Fudan University.',
   inLanguage: zh ? 'zh-CN' : 'en',
-  parentOrganization: { '@type': 'CollegeOrUniversity', name: 'Fudan University', url: links.university },
+  parentOrganization: { '@type': 'CollegeOrUniversity', name: university[lang], url: links.university },
   sameAs: [links.github, links.coda],
 };
 ---
@@ -83,7 +84,7 @@ const jsonLd = {
     <link rel="alternate" hreflang="en" href={new URL(url('en', page), Astro.site)} />
     <link rel="alternate" hreflang="zh-CN" href={new URL(url('zh', page), Astro.site)} />
     <link rel="alternate" hreflang="x-default" href={new URL(url('en', page), Astro.site)} />
-    <link rel="alternate" type="application/rss+xml" title="CODA-PD publications" href={`${base}rss.xml`} />
+    <link rel="alternate" type="application/rss+xml" title={zh ? 'CODA-PD 学术论文' : 'CODA-PD publications'} href={`${base}rss.xml`} />
     <link rel="icon" href={`${base}favicon.png`} />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <script is:inline>

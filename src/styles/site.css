@@ -164,7 +164,7 @@ main section + section { margin-top: 38px; }
 .group-title { font-size: 26px; margin-top: 30px; }
 .entry { padding-block: 23px; }
 .entry h2, .entry h3 { font-size: 25px; }
-.entry h3 span { color: var(--muted); margin-left: 7px; font: 450 16px/1.5 Inter, sans-serif; }
+.entry h3 .alternate-name { color: var(--muted); margin-left: 7px; font: 450 16px/1.5 Inter, sans-serif; }
 .entry p, address { margin-block: 10px; font-style: normal; }
 .entry .role { color: var(--muted); font-size: 14px; margin-top: 4px; font-weight: 500; }
 .references, .years, .paper-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; }

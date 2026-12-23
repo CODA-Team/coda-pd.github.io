@@ -22,7 +22,19 @@ test('every page renders, links resolve and fragment targets exist', async ({ pa
       const ids = await page.locator('[id]').evaluateAll(nodes => nodes.map(node => node.id));
       expect(new Set(ids).size, `duplicate ids on ${route}`).toBe(ids.length);
       targets.set(new URL(page.url()).pathname, ids);
-      links.push(...(await page.locator('a[href]').evaluateAll(anchors => anchors.map(a => (a as HTMLAnchorElement).href))));
+      const anchors = await page.locator('a[href]').evaluateAll(nodes => nodes.map(a => ({
+        href: (a as HTMLAnchorElement).href,
+        switchLanguage: a.matches('.language'),
+      })));
+      for (const { href, switchLanguage } of anchors) {
+        const { origin, pathname } = new URL(href);
+        if (origin !== new URL(page.url()).origin) continue;
+        const expectedChinese = switchLanguage ? !language : Boolean(language);
+        if (pathname.startsWith(base + 'zh/') !== expectedChinese) {
+          failures.push(`Unexpected language change from ${page.url()} to ${href}`);
+        }
+        links.push(href);
+      }
 
       await page.locator('footer').scrollIntoViewIfNeeded();
       for (const image of await page.locator('img').all()) {
@@ -32,8 +44,7 @@ test('every page renders, links resolve and fragment targets exist', async ({ pa
   }
 
   for (const href of new Set(links)) {
-    const { origin, pathname, hash } = new URL(href);
-    if (origin !== new URL(page.url()).origin) continue;
+    const { pathname, hash } = new URL(href);
     expect(targets.has(pathname), href).toBe(true);
     if (hash) expect(targets.get(pathname), href).toContain(hash.slice(1));
   }
@@ -59,8 +70,9 @@ test('pages expose a social share card image', async ({ page }) => {
 test('content collections produced the expected entries in both languages', async ({ page }) => {
   await page.goto('./publications/');
   await expect(page.locator('.paper')).toHaveCount(49);
-  // Every publication links its DOI twice: on the title and in the DOI link.
-  await expect(page.locator('.paper a[href*="doi.org"]')).toHaveCount(76);
+  // Count DOI actions separately from titles that also point to the publisher.
+  await expect(page.locator('.paper-links a[href^="https://doi.org/"]')).toHaveCount(42);
+  await expect(page.locator('.paper h3 a[href^="https://doi.org/"]')).toHaveCount(33);
 
   await page.goto('./news/');
   await expect(page.locator('.news-list li')).toHaveCount(8);
@@ -91,6 +103,41 @@ test('a link written as /path in Markdown keeps the project base', async ({ page
   expect(href).toBe('https://www.aspdac.com/aspdac2027/');
   const internal = await page.locator('#news-2026-11-iccad a').nth(1).getAttribute('href');
   expect(internal).toBe(`${base}publications/#hammad2026unified3d`);
+});
+
+test('paper labels follow the language while citation data stays in English', async ({ page }) => {
+  await page.goto('./publications/');
+  const citations = await page.locator('.paper pre').allTextContents();
+  await expect(page.locator('#bustany2022specpart em')).toHaveText('Best Paper Award');
+  await expect(page.locator('main').getByRole('link', { name: 'Program', exact: true })).toHaveCount(4);
+
+  await page.goto('./zh/publications/');
+  expect(await page.locator('.paper pre').allTextContents()).toEqual(citations);
+  await expect(page.locator('#bustany2022specpart pre')).toContainText('note = {Best Paper Award}');
+  await expect(page.locator('#bustany2022specpart em')).toHaveText('最佳论文奖');
+  await expect(page.locator('#pan2027phyls em')).toHaveText('已录用');
+  const notes = await page.locator('.paper-links em').allTextContents();
+  expect(notes.filter(note => !/\p{Script=Han}/u.test(note))).toEqual([]);
+  const programs = page.locator('main').getByRole('link', { name: '会议日程' });
+  await expect(programs).toHaveCount(4);
+  for (const link of await programs.all()) {
+    await expect(link).toHaveAttribute('href', /^https:\/\/easychair\.org\/smart-program\/ASP-DAC2027\//);
+  }
+});
+
+test('member names follow the page language and remain searchable in either language', async ({ page }) => {
+  for (const prefix of ['', 'zh/']) {
+    await page.goto(`./${prefix}people/`);
+    const names = prefix ? '王志昂 Zhiang Wang' : 'Zhiang Wang 王志昂';
+    await expect(page.locator('#zhiang-wang h3')).toHaveText(names);
+    await page.locator('.search-toggle').click();
+    const member = page.locator('dialog a[href$="people/#zhiang-wang"]');
+    for (const query of ['王志昂', 'Zhiang Wang']) {
+      await page.getByRole('searchbox').fill(query);
+      await expect(member).toBeVisible();
+      await expect(member).toContainText(names);
+    }
+  }
 });
 
 test('search, language switch, citations and author links still work after client navigation', async ({ page, context }) => {

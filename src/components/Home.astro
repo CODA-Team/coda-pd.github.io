@@ -3,6 +3,7 @@ import Arrow from '@lucide/astro/icons/arrow-up-right';
 import ArrowRight from '@lucide/astro/icons/arrow-right';
 import { links, url, type Lang } from '../site';
 import { getPapers, getProjects } from '../lib/content';
+import { labels } from '../lib/i18n';
 import NewsList from './NewsList.astro';
 import PaperList from './PaperList.astro';
 
@@ -19,9 +20,9 @@ const featuredProjects = (await getProjects()).filter(project => project.data.fe
 <section class="intro">
   <h1>{zh ? '欢迎来到 CODA-PD' : 'Welcome to CODA-PD'}</h1>
   {zh ? (
-    <p>我们是复旦大学 <a href={links.coda + 'zh/'}>CODA 实验室</a>的物理设计课题组，隶属于<a href={links.college}>集成电路与微纳电子创新学院</a>。我们研究芯片布局与划分、三维集成和智能电子设计自动化，并在 <a href={url(lang, 'software', 'openroad')}>OpenROAD-Research</a> 和<a href={url(lang, 'software', 'taiwei')}>太维</a>等开源平台上验证算法。</p>
+    <p>我们是复旦大学 <a href={links.coda + 'zh/'}>{labels.lab[lang]}</a>的物理设计课题组，隶属于<a href={links.college}>集成电路与微纳电子创新学院</a>。我们研究芯片布局与划分、三维集成和智能电子设计自动化，并在 <a href={url(lang, 'software', 'openroad')}>OpenROAD-Research</a> 和<a href={url(lang, 'software', 'taiwei')}>太维</a>等开源平台上验证算法。</p>
   ) : (
-    <p>We are the physical design group of <a href={links.coda}>CODA Lab</a> at <a href={links.university}>Fudan University</a>. We study placement and partitioning, 3D integration, and AI for electronic design automation. We develop and test our algorithms in open-source tools including <a href={url(lang, 'software', 'openroad')}>OpenROAD-Research</a> and <a href={url(lang, 'software', 'taiwei')}>TaiWei</a>.</p>
+    <p>We are the physical design group of <a href={links.coda}>{labels.lab[lang]}</a> at <a href={links.university}>Fudan University</a>. We study placement and partitioning, 3D integration, and AI for electronic design automation. We develop and test our algorithms in open-source tools including <a href={url(lang, 'software', 'openroad')}>OpenROAD-Research</a> and <a href={url(lang, 'software', 'taiwei')}>TaiWei</a>.</p>
   )}
 </section>
 <section>

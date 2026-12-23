@@ -29,7 +29,9 @@ Chinese at `/coda-pd.github.io/zh/`. Built with Astro, deployed to GitHub Pages 
 - 同一个条目里，中英文放在同一个 frontmatter 的 `en` / `zh` 字段，避免两份内容走样。
 - 动态是唯一需要两个文件的类型，因为正文要用真实的 Markdown 链接，不能塞进 frontmatter。
 - Markdown 里写站内链接直接用站点根路径，例如 `[ReviewDSE](/publications/#zheng2026reviewdse)`；
-  构建时会自动加上 GitHub Pages 的子路径前缀，将来换独立域名只改 `paths.mjs`。
+  构建时根据动态的 `lang` 自动添加语言和部署路径前缀。图片、下载文件不加语言前缀。
+- 论文标题、作者和 BibTeX 保留原文。状态或奖项的 `note` 填 [翻译表](src/lib/i18n.ts) 中的英文键，
+  新增状态时同步补上中文。仅当 `url` 是会议日程时才填 `urlIsProgram: true`。
 - 只写已经确认的成员，论文合作者不要自动当成组员。
 
 ## 设计基线

@@ -14,4 +14,4 @@ const slugByName = new Map((await getPeople()).map(person => [person.data.name, 
 const items = authors.map((author, i) => ({ i, author, slug: slugByName.get(author) }));
 ---
 
-<p class="authors">{items.map(({ i, slug, author }) => <>{i > 0 && ', '}{slug ? <a href={url(lang, 'people', slug)}>{author}</a> : author}</>)}</p>
+<p class="authors" lang="en">{items.map(({ i, slug, author }) => <>{i > 0 && ', '}{slug ? <a href={url(lang, 'people', slug)}>{author}</a> : author}</>)}</p>

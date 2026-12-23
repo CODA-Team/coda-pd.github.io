@@ -1,0 +1,13 @@
+---
+import type { Person } from '../lib/content';
+import type { Lang } from '../site';
+
+interface Props {
+  person: Person;
+  lang: Lang;
+}
+
+const { person: { data }, lang } = Astro.props;
+const zh = lang === 'zh';
+---
+{zh ? data.chinese : data.name}{' '}<span class="alternate-name" lang={zh ? 'en' : 'zh-CN'}>{zh ? data.name : data.chinese}</span>

@@ -1,4 +1,5 @@
 ---
+import PersonName from './PersonName.astro';
 import Arrow from '@lucide/astro/icons/arrow-up-right';
 import type { Lang } from '../site';
 import { getPeople } from '../lib/content';
@@ -44,8 +45,7 @@ const groups = (['faculty', 'students', 'alumni'] as const)
           <article class="entry" id={person.id} data-reveal>
             <h3>
               <a href={person.data.website}>
-                {zh ? person.data.chinese : person.data.name}
-                {' '}<span>{zh ? person.data.name : person.data.chinese}</span>{' '}
+                <PersonName person={person} lang={lang} />{' '}
                 <Arrow size={17} />
               </a>
             </h3>
