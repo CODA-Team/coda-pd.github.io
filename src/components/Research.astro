@@ -26,6 +26,11 @@ function resolve<T>(entries: Map<string, T>, id: string, area: string, field: st
   模板见 docs/content-templates/research-area.md，字段定义见 src/content.config.ts。
 -->
 {areas.length > 0 ? (
+  <p class="lede">
+    {lang === 'zh'
+      ? '从电路划分到布线，早期的设计决策如何影响最终版图的时序和面积？我们研究布局与划分算法、三维芯片物理实现和 AI 辅助设计，并开发开源工具和基准流程，让不同方法可以在相同条件下比较。'
+      : 'How do early decisions about circuit partitioning and placement affect timing and area after routing? We study placement and partitioning algorithms, 3D IC implementation, and AI for chip design. We also develop open-source tools and benchmarks to compare these approaches under consistent conditions.'}
+  </p>
   <div data-reveal-group>
     {areas.map(area => {
       const paper = area.data.paper === undefined
